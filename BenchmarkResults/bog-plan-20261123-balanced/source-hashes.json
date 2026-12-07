@@ -1,0 +1,11 @@
+{
+  "Scramble/Encrypter/Cryptex.cpp": "5be849eb0db26f061d8f4871170a033c770557f68f132a2bef79ab6b83e2b1d2",
+  "Scramble/Encrypter/Ciphers/FourToad.cpp": "c4c3662ff771a8ca8a8381db65528bd9eee5957e0d54fce22d4acd80384d27bb",
+  "Scramble/Encrypter/Ciphers/CorvidShift.cpp": "986a9a5dc20fa252960ba2ee3645384a1e606703b9cc1b7f54b7b390b24be36d",
+  "Scramble/Encrypter/CryptexLayer.cpp": "269bcc5698a6e64ddcee38c93bebc534111a5fd7239753e2e4fa1158cf874c04",
+  "Tools/BogQuirkPlan.hpp": "d5fc9dd17cdce44fa40cd88e1f988974d34710161c745f96f7edc22d03e7f0b3",
+  "Tools/benchmark_bog_plan.cpp": "bb2321efcd0b3da69cafee3efa5d2e4feefee894bbd5214b06c489f07714c446",
+  "ScrambleTests/__CipherMock/TESTBog.hpp": "576e53ae177a62a8b09bba20164cf97f598347e8ed41c5118dd1c5dd8d727e79",
+  "ScrambleTests/__CipherMock/TESTBog.cpp": "f46fe2f78a712d7f9568e1a008d085f6343bad03de1a9ab25cf3e78ac75a3cef",
+  "ScrambleTests/__CipherMock/TESTBogNEON.hpp": "fd3a86c6252ff0db6946120ed5f730e8a0fc64648fc0239bb3db8affbd57dae0"
+}

@@ -367,9 +367,13 @@ void PrintStreamAvalanche(const std::uint8_t *pCiphertextA,
         std::printf("Skipping App Delegate Test Code, On Test Target\n");
         return;
     }
+    
+    RunReadmeSoccerExample();
+    
+    return;
 
-    // The command-line report launcher uses the same five-kernel registry.
-    // Normal launch below retains QBTests::Execute(100, 0.1, 0.1).
+    // Normal launch, the menu and the report launcher all time OldFourToad
+    // alongside the current 256-byte FourToadKernel.
     const NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
     NSString *reportDirectory = nil;
     const BOOL quitWhenDone = [arguments containsObject:@"--benchmark-exit"];

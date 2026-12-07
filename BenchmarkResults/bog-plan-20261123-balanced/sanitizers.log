@@ -1,0 +1,2 @@
+PASS: all 24 Bog presets; 393,216 arithmetic cases plus inverses; independent oracle, NEON, wrapping, unaligned, in-place, range and invalid inputs.
+PASS: 4/6/8-layer pipelines match readable references and production move/reverse ciphers; serial/four-worker round trips at 256 B, uneven 1280 B, and 1 MiB; all current schedules round-trip.

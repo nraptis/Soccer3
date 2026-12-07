@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     'BenchmarkResults/quark-20261122/quark-sanitized'
+relocations:     []
+...

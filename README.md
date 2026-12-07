@@ -38,7 +38,7 @@ int main() {
                                       aPasswordBytes.data(),
                                       aPasswordBytes.size(),
                                       aNonce,
-                                      &aAckWord)) {
+                                      &aAckWord, 0U, nullptr)) {
         std::printf("Failed to seed encryption\n");
         
         // Factory reset when finished with your task.
@@ -66,7 +66,7 @@ int main() {
                                       aPasswordBytes.data(),
                                       aPasswordBytes.size(),
                                       aNonce,
-                                      aAckWord)) {
+                                      aAckWord, 0U, nullptr)) {
         std::printf("Failed to seed decryption\n");
                                             
         // Factory reset when finished with your task.
@@ -105,19 +105,76 @@ expensive and can take about 40 seconds.
 
 ## Current plan and seed layout
 
-All strengths use `Cryptex`: eight full-size 1 MiB layers named AA, AB, AC, AD, BA, BB, BC, and BD.
+Regular seeding first folds the active 4, 8 or 16 material lanes for `Shuffle_EarlyEMW`.
+Each of the following 37 twists folds a fresh 32,768-byte block. `ShuffleLayout2`
+assigns every byte in this order.
+
+```text
+[Dense A][Internal A][Window A / Early EMW A]
+[Dense B][Internal B][Dense C]
+[Window B / Early EMW B][Internal C][Dense D]
+```
+
+| Section | Bytes per section | Use |
+| --- | ---: | --- |
+| Dense A, B, C, D | 1,896 | Each updates all 237 scalar seed words. |
+| Internal A, C | 1,056 | 64 bytes each for materials, sources, expanders and workspaces, then 800 bytes for cross permutations. |
+| Internal B | 1,088 | The same four 64-byte lists, then 832 bytes for cross permutations. The extra 32 bytes come from aligning the two windows. |
+| Window A, B | 10,992 | Each supplies one window shuffle per twist. During early EMW the range supplies four passes over the three lists. |
+
+Each Dense section adds its first little-endian 64-bit word to the shared offset.
+It then adds one word to every plane select, row and column word, free rotation
+offset word and rotation mask shuffle word across all four scheme rounds.
+Every scalar seed word receives four distinct 64-bit draws per twist.
+
+Each window supplies 3,664 packed 24-bit draws for one active candidate list. The
+rounds visit consecutive pairs of identifiers, wrapping within the selected strength.
+For Strong, rounds 0–17 and 18–35 each visit all 36 identifiers once.
+Round 36 gives `kWindowSeed_Free_A` and `kWindowSeed_Free_B` a third visit.
+
+Cross permutations use the three cross ranges after each pool rebuild and before
+the four inputs for the next twist are selected. The first warm-up pool draws from
+the three cross ranges of the initial fold. `Shuffle_EarlyEMW` reads only its two
+window ranges. Each window supplies four passes of 916 bytes per list, for
+a total of 3,664 two-byte swaps each on expanders, materials and workspaces across both windows. Subsequent pools use the
+preceding twist's folded block. The final twist has no following pool rebuild.
+
+Regular block encryption and decryption use one `Vault`. Weak, Normal, and Strong
+derive two, three, and four planes using `Select2`, `Select3`, and `Select4`.
+Each plane configures one stack of four passes. Each pass runs a FourToad and
+then one bird kernel with two masked rotations. TwoRaven also XORs one material
+lane. TwoCrow performs the rotations alone. Weak uses Raven in the first two
+passes of each stack. Normal uses Raven in the first three, three, and two passes
+of its successive stacks. Strong uses Raven in all four passes of every stack.
+Each Raven takes the next material lane in order.
+
+The final pass of each intermediate stack ends with a bit reversal within every
+byte. Decryption traverses stacks, passes, and kernels in reverse order.
+
+Stack and pass indices start at zero. After seeding, `vault.GetPass(1, 3)` and
+`vault.GetStack(1)->GetPass(3)` return the same fourth pass of the second stack.
+Out-of-range lookups return `nullptr`.
+
+The prelude pointer shuffles read collapse lane B. `Shuffle_MEWBlockZero`
+reads claimed seed material, and epilogue B orders and reverses materials
+from collapse-lane words. These steps use separate inputs.
+
+### Previous Cryptex schedule
+
+The previous implementation used eight full-size 1 MiB layers named AA, AB, AC, AD, BA, BB, BC, and BD.
 Each layer executes the same structure:
 
 ```text
 PasswordXOR (strong only)
 FourToadKernel (four sequential Toad stages, one pair and four windows per stage)
-FourCrowKernel or FourRavenKernel (two independent two-bit shifts; Raven includes one XOR)
+TwoCrowKernel or TwoRavenKernel (two independent two-bit shifts; Raven includes one XOR)
 ```
 
-`Soccer3::mBitPlane` supplies the 4-by-4 grid. Each layer and pair column covers
+`Soccer3::mBitPlaneA` supplies the 4-by-4 grid. Each layer and pair column covers
 all eight bits once; pair members are not circularly adjacent. Both rounds
-reuse the selected numeric grid. Three 64-bit words select the representative,
-row order, and column order through `BitPlaneFarm::Select`.
+reuse plane A's selected numeric grid. Planes B, C, and D are also farmed but
+are reserved for the later stack wiring. Each plane has three 64-bit words
+selecting its representative, row order, and column order through `BitPlaneFarm::Select`.
 One `BitReverseKernel` follows the fourth layer (AD), including its Raven.
 It reverses bits within each byte (bit 0 swaps with bit 7, etc.). Both rounds
 use the same numeric row grid; it is not mirrored to compensate. Decryption
@@ -133,7 +190,7 @@ Layer numbers below run from 1 through 8.
 | Strong | Every layer | Raven on every layer | 16 MiB | 25 |
 
 There are eight FourToads (32 Toad stages), eight corvids incorporating
-sixteen masked shifts, and one boundary bit reversal. `Soccer3::SeedEpilogue_Regular_D()` assigns named bit rows, rotation
+sixteen masked shifts, and one boundary bit reversal. `Soccer3::SeedEpilogue_Regular_C()` assigns named bit rows, rotation
 masks, sampling windows, ordered material pointers, and a packed-row cache.
 `Cryptex.cpp` reads those values directly. `Build(pStrength)` validates the prepared inputs, then executes one of three
 manually spelled-out branches: weak, strong, or normal as the fallback.
@@ -145,11 +202,11 @@ layers; execution reverses both layer and cipher order for decryption.
 layers during seeding. Rebuilding individual stages without `Zero()` is unsupported. The
 public class and header are now `Soccer3` / `soccer/Soccer3.hpp`; clients must
 rename their includes and class references and rebuild/link the library.
-The separate test-strength path in Soccer remains unchanged.
 
 The replaced plan, vault, round, and layer implementations are preserved in
 `Dead Code/CryptexMigration`, with prior tests under `DeadTests/CryptexMigration`.
-The much older Cryptex and EncryptionPlan remain in their existing archive.
+`Dead Code` holds the eight-layer Cryptex and `EncryptionPlan`. The standalone
+`PasswordXORKernel` is archived in `Dead Ciphers`.
 The Cryptex migration preserved the cipher sequence. The subsequent seed-shuffle
 layout below changes seeded configurations and ciphertext; archived results
 from earlier seed layouts do not describe this version.
@@ -163,18 +220,11 @@ rotation and cross-permutation lists. The delegate registration is retained.
 The test-mode length returns to 1 MiB; configure smaller test buffers after
 seeding. Invalid seed arguments also discard any previous configuration.
 
-Epilogue C selects the bit plane and eighteen window lists, then orders materials.
-Epilogue D assembles byte shifts, assigns the named Cryptex inputs, and builds
-the cipher stack once. The former seed-reset, one-time initialization, selection, farming,
-and input-preparation helpers are removed. Soccer operations must be serialized;
-concurrent or independently repeated seed-stage calls are unsupported.
+Epilogue B orders materials. Epilogue C derives the active scheme rounds
+and builds the Vault using the material lanes and packed-row scratch. Cross permutations
+reset to identity before each warm-up and regular pool rebuild.
 
-Cross permutations reset to identity before every warm-up and regular pool
-rebuild, then receive that round's shuffle. These algorithmic per-round resets
-remain separate from the new-seed initialization in `Zero()`. Tests that invoked
-removed helpers or rebuilt individual stages have intentionally not been migrated in this cleanup.
-
-### Seeded bit-plane farm
+### Seeded bit-plane farm (previous schedule)
 
 `BitPlanePair` holds two bit indices; `BitPlaneRow` and `BitPlaneColumn` each
 hold four pairs. A `BitPlane` contains four columns (32 bytes), with `GetRow`,
@@ -190,14 +240,16 @@ All 64-bit values are accepted; the small modulo remainder bias remains.
 Selection is approximately uniform over representatives, not labeled grids:
 symmetries give different representatives 144, 288, or 576 labeled variants.
 
-Soccer stores `mBitPlaneWordA`, `mBitPlaneWordB`, and `mBitPlaneWordC` beside
-`mBitPlane`. Every `Shuffle_CROWSCIMASSORMATEX()` call visits 18 equal units.
-Each unit adds one separate little-endian 64-bit word to each accumulator:
-A selects the bank entry, B the row permutation, and C the column permutation.
+Soccer stores four planes, `mBitPlaneA` through `mBitPlaneD`, and twelve
+64-bit accumulators. The first word letter selects the bank entry (A), row
+permutation (B), or column permutation (C); the second names the plane. Thus
+`AA/BA/CA` selects plane A, `AB/BB/CB` selects B, `AC/BC/CC` selects C, and
+`AD/BD/CD` selects D. Every `Shuffle_CROWSCIMASSORMATEX()` call visits 18 equal
+units. Each unit adds a distinct little-endian word to every accumulator.
 Unsigned addition wraps modulo 2^64. Each accumulator receives 18 words per
-call, or 684 across the 38 seed generations. The epilogue selects the plane
-from the completed sums. `Zero()` and both seed entry points reset the words
-and clear the plane. `mPremiumSeed` and the fixed selectors are absent.
+call, or 684 across 38 seed generations. The epilogue selects all four planes;
+only plane A currently supplies Cryptex inputs. `Zero()` and both seed entry
+points reset all twelve words and clear all four planes.
 
 Each unit also adds one distinct word to each of the sixteen
 `mShiftMaskedRotationWordAALeft` / `AARight` through `BDLeft` / `BDRight`
@@ -205,8 +257,8 @@ accumulators: 18 words per accumulator per call, 684 per seed. All word inputs
 occupy separate ranges from the shuffles. Their locations repeat within each
 unit, spreading every accumulator's samples across almost the whole random block.
 
-`SeedEpilogue_Regular_C` selects the bit plane and fills the chosen window lists.
-`SeedEpilogue_Regular_D`, in `Soccer3Cryptex.cpp`, forms the final byte shifts
+`SeedEpilogue_Regular_B` selects the four bit planes and fills the chosen window lists.
+The old `SeedEpilogue_Regular_C` formed the final byte shifts
 as `64 * selectedWindow + 1 + 2 * (offsetWord % 32)`. Every corvid has two
 odd shifts. Pool A and the Left words supply the first shift of every layer;
 pool B and the Right words supply the second. Both pools use slots 0–7 for
@@ -217,7 +269,7 @@ All corvid masks use the first selected bit-plane row, labelled
 `ac/eg`, `bd/fh`, `ae/cg`, `bf/dh`, `ad/eh`, `bc/fg`, `af/ch`, `be/dg`.
 All sixteen pairs are unique, every plane is shifted four times, and each
 consecutive pair of layers covers all eight planes. Each corvid gathers the
-two pairs at separate byte offsets. FourRavenKernel then XORs one full material lane.
+two pairs at separate byte offsets. TwoRavenKernel then XORs one full material lane.
 
 Chosen lists store `uint16_t` window indices. The receiving layers use
 `mPlaneShiftAALeft` / `AARight` through `BDLeft` / `BDRight`, each holding a
@@ -225,9 +277,8 @@ mask and its final byte rotation.
 Final sampling windows are `mToadCipherRotationAALeftA..H` and
 `AARightA..H`, through `BDLeftA..H` and `BDRightA..H`.
 For each layer, Left A–D feed frog 1, Left E–H frog 2, Right A–D frog 3,
-and Right E–H frog 4. Kernel-input definitions, word accumulators, the bit
-plane, and Cryptex state reside in `Soccer3Cryptex.cpp`; rotation-list storage
-and selection reside in `Soccer3.cpp`. `Zero()` resets them once per seed.
+and Right E–H frog 4. The migration retired these named kernel inputs. Soccer3 now supplies material
+lanes and packed-row scratch directly to Cryptex.
 
 The exhaustive generator and old `BitPlaneTool` bank are archived in `Dead Code`.
 The app no longer has the generator menu/launch option. Whole old tool tests
@@ -260,9 +311,10 @@ before the following stage begins. Decryption visits stages in reverse order
 and subtracts the same key bytes. The four-lane update is explicitly unrolled
 to retain its vectors in registers even in size-optimized builds.
 
-Each of four offset 64-byte windows supplies both protected rows. Four source
-bytes pack into `[A0 B0 A1 B1 A2 B2 A3 B3]` (A0 is the least-significant bit),
-producing 16 key bytes per window. Source number `s` supplies destination
+Each of four offset 256-byte windows supplies both protected rows. A 1 MiB block
+has 4,096 windows. Four source bytes pack into `[A0 B0 A1 B1 A2 B2 A3 B3]`
+(A0 is the least-significant bit), producing 64 key bytes per window.
+Source number `s` supplies destination
 positions `4*g+s`, so neighboring bytes sample different windows. The packed
 bits falling in the two protected positions supply an AND gate that toggles
 the lowest writable key bit before those positions are cleared. This uses
@@ -276,9 +328,9 @@ four offset reads use those precomputed keys. Soccer supplies the first
 256 KiB of `mCollapseLaneC` as scratch. The first stage writes the destination
 buffer, and the remaining three update it in place.
 
-`FourToadKernel`, `FourCrowKernel`, and `FourRavenKernel` each keep their implementation,
+`FourToadKernel`, `TwoCrowKernel`, and `TwoRavenKernel` each keep their implementation,
 backend selection, and reusable worker team in their own header/source pair.
-Their only external project include is `Kernel.hpp`. FourCrowKernel and FourRavenKernel
+Their only external project include is `Kernel.hpp`. TwoCrowKernel and TwoRavenKernel
 own separate `Shift` types; Soccer3's `PlaneShift` records are planning data.
 Both rotation kernels use four workers for 1 MiB calls, with two NEON masked
 selects per vector instead of a chain of AND/OR combinations. Raven adds the
@@ -298,9 +350,9 @@ It is an experimental mixer, not a security proof. Functional checks and
 bounded recovery attacks are distinct; results must name their tested
 fixtures, row selections, and statistical limits.
 
-### Flat rotation lists
+### Flat rotation lists (previous schedule)
 
-Soccer3 owns eighteen separate `uint16_t[16384]` bases (**589,824 bytes**):
+The retired schedule used eighteen separate `uint16_t[16384]` bases (**589,824 bytes**):
 sixteen `mFlameToadRotationListBaseAALeft` / `AARight` through `BDLeft` /
 `BDRight`, and two `mShiftMaskedRotationListBaseA` / `B`. Each base has a `ListAvailable` prefix. All eighteen bases each supply
 a `ListChosen` array of eight window indices.
@@ -348,21 +400,49 @@ and an odd shift from the assigned pool A window for each layer. Every seed star
 only successful stage D marks encryption ready. The single-shift plan changes ciphertext. Archives encrypted with the
 previous two-shift plan require that version to decrypt.
 The old rotation farm and Pack/Plane/Chunk files are preserved in `Dead Code`;
-their standalone fallback test is in `DeadTests`. Active selection/fallback,
-collision, and encryption roundtrip tests use the flat Soccer3 storage.
+their standalone fallback test is in `DeadTests`. The flat selector and its
+storage have also been removed. Its diagnostic is archived in
+`DeadTests/Soccer3RotationSelectionTests.mm`.
 
-### Seed material
+### Rotation and bit-plane data
 
-`RandomShuffleLayout.hpp` divides each 32 KiB `mRandom` block into **18 equal
+RBP means rotation and bit plane. `Composer/RBPSchemeData.hpp` holds seed
+words and cipher settings for four stacks of four layers each. Each round seed
+record owns eight Toad candidate lists for its 64 rotations. The scheme seed
+record owns four shared Free candidate lists for the 32 Crow/Raven rotations.
+One scheme therefore holds 36 lists supplying 288 window indices.
+
+Soccer3 owns and resets both scheme records. `Shuffle_Round` calls
+`Shuffle_Dense(pOffset)` once at each of the four Dense starts in the folded block.
+The Vault takes its Toad windows, bit pairs, Free rotation masks, and byte
+rotations from the derived rounds. The previous RBP layer and stack records
+live in `Dead Code`.
+
+### Shift-window selection
+
+`Composer/ShiftWindow.hpp` fixes windows at 256 bytes. In a 1 MiB block, a
+`ShiftWindowSeed` holds 4,095 candidate indices. Its `Reset()` restores them
+to ascending order from 1 through 4,095.
+
+`ShiftWindowStage::Select(seed, round)` scans the list in order and writes
+eight selected indices to the `ShiftWindowRound`. Each stage tracks the
+current round's subset sums modulo 4,096 and carries selected indices into its
+ignore list for subsequent rounds. Calling the stage's `Reset()` clears that
+ignore list.
+
+### Seed material (previous shuffle layout)
+
+The archived `Dead Code/RandomShuffleLayout.hpp` divided each 32 KiB `mRandom` block into **18 equal
 1,820-byte units**, covering 32,760 bytes and leaving eight unused. Each
-`ShuffleCROWUnit` receives one rotation list, the bit-plane accumulator
-references, its list index, and its byte offset. The layout within each unit is:
+`ShuffleCROWUnit` receives one rotation list, its completed-prefix count,
+and its byte offset. It updates all twelve plane-word accumulators. The layout
+within each unit is:
 
 | Use | Bytes per unit | Work |
 | --- | ---: | --- |
 | Free-rotation words | 128 | One word for each of sixteen accumulators |
-| Bit-plane words | 24 | One word for each of three accumulators |
-| Rotation base list | 1,492 / 1,380 / 1,156 | One forward partial pass: weak / normal / strong |
+| Bit-plane words | 96 | One word for each of twelve accumulators |
+| Rotation base list | 1,420 / 1,308 / 1,084 | One forward partial pass: weak / normal / strong |
 | Materials, sources, workspaces | Three × 4 × active lanes | One requested pass on each list |
 | Expanders | 64 | One requested pass on sixteen entries |
 | Cross permutations | 16 × active lanes | One requested pass on one active cross list |
@@ -377,12 +457,12 @@ subsequent cross shuffle, as in the existing seed flow.
 
 | Strength | Active lanes | Rotation bytes per list per call | All 18 lists across 38 calls |
 | --- | ---: | ---: | ---: |
-| Weak | 4 | 1,492 | 1,020,528 |
-| Normal | 8 | 1,380 | 943,920 |
-| Strong | 16 | 1,156 | 790,704 |
+| Weak | 4 | 1,420 | 971,280 |
+| Normal | 8 | 1,308 | 894,672 |
+| Strong | 16 | 1,084 | 741,456 |
 
-The policy identifier is `window-pack-forward-units-v4`. The unit budgets
-favor the longer lists; strong assigns about 63.5% of each unit to its large
+The policy identifier is `window-pack-forward-units-v5`. The unit budgets
+favor the longer lists; strong assigns about 59.6% of each unit to its large
 rotation list. Small ordering/expander lists receive 18 requested passes per
 call, intentionally following the repeated-unit design.
 
@@ -396,8 +476,7 @@ rotation farming no longer reads the two Stage2 lane tails. There is no
 additional expander output or per-block material. This changes seeded plans
 and ciphertext; it is not a compatibility-preserving format change.
 
-The final four 64 KiB collapse outputs retain a separate purpose:
-`RandomShuffleLayout.hpp` also defines their material allocation, using
+The epilogue reads 64 KiB from each of the four collapse lanes, using
 word ordinals 0–32759 for material-pointer
 shuffles and 32760–32767 for reversal selection. Weak and normal consume
 only their required reversal choices. `TwistMix64::DiffuseA` mixes those
@@ -414,7 +493,7 @@ adds nine reproducible test-only word variations and rebuilds the vault.
 `Zero()` clears both the words and the derived grid; no selector override
 persists across seeding.
 
-The resumable chosen-plaintext campaign is documented in
+The resumable chosen-plaintext campaign targets the archived Cryptex schedule and is documented in
 [Tools/STRONG_SECURITY_SWEEP.md](Tools/STRONG_SECURITY_SWEEP.md). It records
 all row pairs, 128 sample offsets, 16 byte rotations, material indices, and
 rotation-policy identifier and per-job shuffle totals. It distinguishes challenge findings from
@@ -446,8 +525,10 @@ license.
 ![Misleading scoring data](https://raw.githubusercontent.com/nraptis/Soccer/refs/heads/main/misleading_graph.png)
 ## Main-app kernel timings
 
-Normal app launch prepares and measures exactly five active kernels:
-`FourToadKernel`, `FourCrowKernel`, `FourRavenKernel`, `PasswordXORKernel`, and `BitReverseKernel`.
+Normal app launch times the FireMage `OldFourToad` baseline followed by the four active
+kernels `FourToadKernel`, `TwoCrowKernel`, `TwoRavenKernel`, and
+`BitReverseKernel`. Both FourToads use the same row pairs and sample the same bytes.
+Each 256-byte rotation step in the current kernel corresponds to 16 steps in the baseline.
 Archived Bog, Quirk, FlameToad, EightRaven, and ShiftMasked implementations are
 excluded from the mainline build and benchmark registry.
 

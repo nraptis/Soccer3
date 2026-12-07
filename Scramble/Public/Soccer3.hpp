@@ -8,7 +8,6 @@
 #include "SoccerDelegate.hpp"
 
 enum class EncryptionStrength : std::uint8_t {
-    kTest = 3,
     kWeak = 0,
     kNormal = 1,
     kStrong = 2,
@@ -18,16 +17,6 @@ enum class EncryptionStrength : std::uint8_t {
 
 class Soccer3 {
 public:
-    // Shared process-wide state. Calls must be serialized; concurrent Soccer
-    // operations are unsupported.
-    // Non-owning. The delegate must outlive its registration; nullptr detaches it.
-    // Registration is preserved by Zero().
-    static void SetDelegate(SoccerDelegate *pDelegate);
-
-    // For kTest only: configure a smaller block after seeding. Zero() and each
-    // new seed restore the default 1 MiB length.
-    static void ConfigureTestBuffers(std::uint32_t pTestBlockLength);
-
     // Both seed attempts accept an optional, caller-owned cancellation flag.
     // Keep it alive until the attempt returns; nullptr disables cancellation.
     // Another thread may store true with memory_order_relaxed. Do not reset it
@@ -48,6 +37,12 @@ public:
                                     std::uint32_t pAckWord,
                                     std::uint64_t pVersion,
                                     const std::atomic<bool> *pCancelled);
+
+    // Shared process-wide state. Calls must be serialized; concurrent Soccer
+    // operations are unsupported.
+    // Non-owning. The delegate must outlive its registration; nullptr detaches it.
+    // Registration is preserved by Zero().
+    static void SetDelegate(SoccerDelegate *pDelegate);
 
     static bool EncryptBlock(std::uint8_t *pSource,
                              std::uint8_t *pDestination);

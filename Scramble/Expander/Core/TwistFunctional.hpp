@@ -66,6 +66,24 @@ inline std::uint64_t Load64LE(const std::uint8_t *pSource) {
         (static_cast<std::uint64_t>(pSource[7U]) << 56U);
 }
 
+// pByteCount is the total source length. Missing high bytes in the last word are zero.
+inline std::uint64_t Load64LESafe(const std::uint8_t *pSource, std::size_t pByteIndex, std::size_t pByteCount) {
+    if (pByteIndex >= pByteCount || pSource == nullptr) {
+        return 0U;
+    }
+
+    const std::size_t aBytesRemaining = pByteCount - pByteIndex;
+    if (aBytesRemaining >= sizeof(std::uint64_t)) {
+        return Load64LE(pSource + pByteIndex);
+    }
+
+    std::uint64_t aWord = 0U;
+    for (std::size_t aByte = 0U; aByte < aBytesRemaining; ++aByte) {
+        aWord |= static_cast<std::uint64_t>(pSource[pByteIndex + aByte]) << (8U * aByte);
+    }
+    return aWord;
+}
+
 inline void Store32LE(std::uint8_t *pDestination,
                       const std::uint32_t pValue) {
     pDestination[0U] = static_cast<std::uint8_t>(pValue >>  0U);

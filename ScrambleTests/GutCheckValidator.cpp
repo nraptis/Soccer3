@@ -258,11 +258,11 @@ bool GutCheckValidator::ValidateMaterials(const char *pTestName,
 bool GutCheckValidator::ValidateMask(const char *pTestName) {
     (void)pTestName;
     /*
-    if (!Soccer3::mEncryptionReady || !Soccer3::mBitPlane.IsValid()) return false;
+    if (!Soccer3::mEncryptionReady || !Soccer3::mBitPlaneA.IsValid()) return false;
     const auto aRows = CryptexTestSupport::Rows();
     const auto aMasks = CryptexTestSupport::Masks();
     for (std::size_t i = 0U; i < Cryptex::kLayerCount; ++i) {
-        if (aRows[i % 4U] != Soccer3::mBitPlane.GetRow(i % 4U)) return false;
+        if (aRows[i % 4U] != Soccer3::mBitPlaneA.GetRow(i % 4U)) return false;
         unsigned aFirst = 0U, aSecond = 0U;
         for (const auto &aPair : aRows[i % 4U].mPairs) { aFirst |= 1U << aPair.mBitA; aSecond |= 1U << aPair.mBitB; }
         if (aMasks[2U*i] != aFirst || aMasks[2U*i+1U] != aSecond ||

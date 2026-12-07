@@ -1,0 +1,8 @@
+Target dependency graph (4 targets)
+Target 'ScrambleUITests' in project 'Scramble'
+➜ Explicit dependency on target 'Scramble' in project 'Scramble'
+Target 'ScrambleTests' in project 'Scramble'
+➜ Explicit dependency on target 'Scramble' in project 'Scramble'
+Target 'StatisticalTests' in project 'Scramble'
+➜ Explicit dependency on target 'Scramble' in project 'Scramble'
+Target 'Scramble' in project 'Scramble' (no dependencies)

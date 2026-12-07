@@ -1,0 +1,2 @@
+PASS: scalar exhaustive arithmetic (131072 combinations), preserved nibbles, pair/in-place round trips, invalid inputs.
+PASS: NEON encrypt/decrypt/in-place, sequential pair, exact fused pair, pair+RBIT; 30 length/offset cases.

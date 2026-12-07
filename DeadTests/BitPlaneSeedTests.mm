@@ -37,7 +37,7 @@ void PoisonPlane() {
             for (unsigned aWord=0U;aWord<3U;++aWord) *aWords[aWord]=aExpected[aWord];
             for (unsigned aPass=0U;aPass<2U;++aPass) {
                 aExpected[aFamily] += aValue;
-                Soccer3::Shuffle_CROWSCIMASSORMATEX();
+                Soccer3::Shuffle_Round(aPass);
                 for (unsigned aWord=0U;aWord<3U;++aWord) XCTAssertEqual(*aWords[aWord],aExpected[aWord]);
                 XCTAssertTrue(Soccer3::mBitPlane == aEmpty);
             }
@@ -62,7 +62,7 @@ void PoisonPlane() {
                     Soccer3::mRandom[Layout::BitPlaneWordOffset(aUnit,aFamily)+aByte]=static_cast<std::uint8_t>(aWord>>(8U*aByte));
             }
         }
-        Soccer3::Shuffle_CROWSCIMASSORMATEX();
+        Soccer3::Shuffle_Round(aGeneration);
     }
     XCTAssertEqual(Soccer3::mBitPlaneWordA,aExpected[0]);
     XCTAssertEqual(Soccer3::mBitPlaneWordB,aExpected[1]);

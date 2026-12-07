@@ -1,0 +1,8 @@
+Release Scramble app build: passed (arm64, coverage disabled).
+Standalone mainline benchmark: completed; exactly five active kernels.
+100 calls per direction; 1,048,576 bytes per call; discard 10% from each tail; retain 80.
+Dependency audit: FourToad, FourCrow, FourRaven include Kernel.hpp as their only external project header.
+No retired kernel includes remain in the mainline source or benchmark registry.
+CorvidShift.hpp/cpp archived in Dead Ciphers.
+Cipher base class/header renamed to Kernel; kernel benchmark entry points and registry renamed.
+Test source fingerprints: unchanged. No tests added or run.

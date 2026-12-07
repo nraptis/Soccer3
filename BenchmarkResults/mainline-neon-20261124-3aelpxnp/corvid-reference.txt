@@ -1,0 +1,12 @@
+Crow 32 bytes, masks 05/50, offsets 131071/524321: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Raven 32 bytes, masks 05/50, offsets 131071/524321: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Crow 32 bytes, masks 81/24, offsets 0/18446744073709551615: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Raven 32 bytes, masks 81/24, offsets 0/18446744073709551615: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Crow 32 bytes, masks 03/0c, offsets 1/31: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Raven 32 bytes, masks 03/0c, offsets 1/31: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Crow 1048576 bytes, masks 05/50, offsets 131071/524321: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Raven 1048576 bytes, masks 05/50, offsets 131071/524321: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Crow 1048576 bytes, masks 81/24, offsets 0/18446744073709551615: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Raven 1048576 bytes, masks 81/24, offsets 0/18446744073709551615: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Crow 1048576 bytes, masks 03/0c, offsets 1/1048575: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0
+Raven 1048576 bytes, masks 03/0c, offsets 1/1048575: calls=completed; encrypt differences=0; arbitrary-input inverse differences=0; restored differences=0

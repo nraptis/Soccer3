@@ -226,7 +226,7 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
                 }
                 
                 WorkSpaceTools::FillBytes(Soccer3::mRandom, S_BLOCK);
-                Soccer3::Shuffle_CROWSCIMASSORMATEX();
+                Soccer3::Shuffle_Round(aShuffleTrialIndex);
             }
             
             if (aShuffleHashesMaterials.size() < 3) {
@@ -451,7 +451,7 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
                 }
                 
                 WorkSpaceTools::FillBytes(Soccer3::mRandom, S_BLOCK);
-                Soccer3::Shuffle_CROWSCIMASSORMATEX();
+                Soccer3::Shuffle_Round(aShuffleTrialIndex);
             }
             
             if (aShuffleHashesMaterials.size() < 3) {
@@ -676,7 +676,7 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
                 }
                 
                 WorkSpaceTools::FillBytes(Soccer3::mRandom, S_BLOCK);
-                Soccer3::Shuffle_CROWSCIMASSORMATEX();
+                Soccer3::Shuffle_Round(aShuffleTrialIndex);
             }
             
             if (aShuffleHashesMaterials.size() < 3) {

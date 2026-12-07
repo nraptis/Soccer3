@@ -12,20 +12,26 @@
 // The four row pairs and window offsets, in encryption order.
 class FourToadKernel final : public Kernel {
 public:
+    static constexpr std::size_t kWindowBytes = 256U;
+
     struct Stage {
         std::size_t mRowA;
         std::size_t mRowB;
+        // Relative offsets in whole 256-byte windows, wrapping around the block.
         std::array<std::size_t, 4> mWindowRotations;
     };
-    
-    
 
     // The caller provides length/4 bytes of non-overlapping scratch, reusable
     // between sequential calls. The intermediate stages update the destination.
+    // Nonzero lengths must be multiples of 256 bytes.
     // At 1 MiB, the worker team also owns a second packed-key buffer so it can
     // prepare the following stage's keys while writing the current stage.
     FourToadKernel(Stage pFirst, Stage pSecond, Stage pThird, Stage pFourth,
              std::span<std::uint8_t> pPackedKeys);
+
+    // Fixed-block callers provide kBlockBytes / 4 writable bytes.
+    FourToadKernel(Stage pFirst, Stage pSecond, Stage pThird, Stage pFourth,
+                   std::uint8_t *pPackedKeys);
 
     bool SealData(const std::uint8_t *pSource, std::uint8_t *pWorker,
                   std::uint8_t *pDestination, std::size_t pLength,

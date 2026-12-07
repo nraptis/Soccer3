@@ -4,14 +4,6 @@
 #define SOCCER3_DISABLE_COMPAT_ALIAS
 #include "../Composer/Soccer3.hpp"
 
-void Soccer3::SetDelegate(SoccerDelegate *pDelegate) {
-    Soccer3Internal::SetDelegate(pDelegate);
-}
-
-void Soccer3::ConfigureTestBuffers(std::uint32_t pTestBlockLength) {
-    Soccer3Internal::ConfigureTestBuffers(pTestBlockLength);
-}
-
 bool Soccer3::AttemptSeed_Encrypt(EncryptionStrength pStrength,
                                   std::uint8_t *pPassword,
                                   std::size_t pPasswordByteLength,
@@ -42,6 +34,10 @@ bool Soccer3::AttemptSeed_Decrypt(EncryptionStrength pStrength,
                                                 pAckWord,
                                                 pVersion,
                                                 pCancelled);
+}
+
+void Soccer3::SetDelegate(SoccerDelegate *pDelegate) {
+    Soccer3Internal::SetDelegate(pDelegate);
 }
 
 bool Soccer3::EncryptBlock(std::uint8_t *pSource,

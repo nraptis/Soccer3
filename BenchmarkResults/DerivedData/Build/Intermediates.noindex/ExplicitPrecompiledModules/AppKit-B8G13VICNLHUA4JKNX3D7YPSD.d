@@ -1,0 +1,22 @@
+moduledependenciestarget: \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/SDKSettings.json \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/usr/include/Darwin.modulemap \
+  /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules/Foundation-5W32RBG2I21TGSPWTVKQ1NHF.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/usr/include/DarwinFoundation1.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/CoreFoundation.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/IOKit.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/CoreGraphics.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/Foundation.framework/Modules/module.modulemap \
+  /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules/ApplicationServices-7XUGZF7RX12FAHF5GSZ5XINJB.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/CoreText.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/ApplicationServices.framework/Modules/module.modulemap \
+  /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreData-I7Q0M1RHC8CR8RP2SAUARJL.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/CoreData.framework/Modules/module.modulemap \
+  /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreImage-4TGJOGQBEKF2J9G62I6LNMALS.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/OpenGL.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/CoreImage.framework/Modules/module.modulemap \
+  /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules/Symbols-9E4OUFL6I689MSGT18B357BRR.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/Symbols.framework/Modules/module.modulemap \
+  /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules/QuartzCore-6GD66QVVUDY7LDQJIJFH3LONV.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/QuartzCore.framework/Modules/module.modulemap

@@ -1,0 +1,38 @@
+{
+  "O3": {
+    "before": {
+      "FourToad encrypt": 132.958183,
+      "FourToad decrypt": 104.783513,
+      "FourCrow encrypt": 42.573271,
+      "FourCrow decrypt": 42.113012,
+      "FourRaven encrypt": 53.30035,
+      "FourRaven decrypt": 82.050683
+    },
+    "final": {
+      "FourToad encrypt": 116.801917,
+      "FourToad decrypt": 87.229471,
+      "FourCrow encrypt": 31.400304,
+      "FourCrow decrypt": 24.1222,
+      "FourRaven encrypt": 37.092721,
+      "FourRaven decrypt": 34.610204
+    }
+  },
+  "Os": {
+    "before": {
+      "FourToad encrypt": 161.165112,
+      "FourToad decrypt": 142.256279,
+      "FourCrow encrypt": 42.657096,
+      "FourCrow decrypt": 42.198262,
+      "FourRaven encrypt": 53.500121,
+      "FourRaven decrypt": 82.219821
+    },
+    "final": {
+      "FourToad encrypt": 117.281746,
+      "FourToad decrypt": 90.6587,
+      "FourCrow encrypt": 31.934017,
+      "FourCrow decrypt": 24.397208,
+      "FourRaven encrypt": 37.481762,
+      "FourRaven decrypt": 35.10575
+    }
+  }
+}

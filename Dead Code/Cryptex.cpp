@@ -1,438 +1,234 @@
-//
-//  Cryptex.cpp
-//  Scramble
-//
-//  Created by Icarus Black on 8/6/26.
-//
-
 #include "Cryptex.hpp"
-#include "Jelly.hpp"
+#include "FourToadKernel.hpp"
+#include "PasswordXORKernel.hpp"
+#include "TwoCrowKernel.hpp"
+#include "TwoRavenKernel.hpp"
+#include "BitReverseKernel.hpp"
 
-namespace {
-
-bool ValidateBuffers(const std::uint8_t *pSource,
-                     std::uint8_t *pWorkerA,
-                     std::uint8_t *pWorkerB,
-                     std::uint8_t *pDestination,
-                     std::size_t pLength,
-                     CipherErrorCode *pErrorCode) {
-    if ((pLength % (SOCCER_BLOCK_GRANULARITY * 4U)) != 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kInvalidLength);
-        return false;
-    }
-    if ((pSource == nullptr) ||
-        (pWorkerA == nullptr) ||
-        (pWorkerB == nullptr) ||
-        (pDestination == nullptr)) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNullBuffer);
-        return false;
-    }
-    if ((pSource == pWorkerA) ||
-        (pSource == pWorkerB) ||
-        (pSource == pDestination) ||
-        (pWorkerA == pWorkerB) ||
-        (pWorkerA == pDestination) ||
-        (pWorkerB == pDestination)) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kAliasedBuffer);
-        return false;
-    }
-    return true;
+void Cryptex::Clear() {
+    mLayerAA.Clear();
+    mLayerAB.Clear();
+    mLayerAC.Clear();
+    mLayerAD.Clear();
+    mLayerBA.Clear();
+    mLayerBB.Clear();
+    mLayerBC.Clear();
+    mLayerBD.Clear();
+    mMaterialCount = 0U;
+    mBuilt = false;
 }
 
-bool SealL2(const EncryptionLayer &pLayer,
-            const std::uint8_t *pSource,
-            std::uint8_t *pScratch,
-            std::uint8_t *pDestination,
-            std::size_t pLength,
-            CipherErrorCode *pErrorCode) {
-    const std::size_t aLaneLength = pLength >> 1U;
-    for (std::size_t aLaneIndex=0U; aLaneIndex<2U; aLaneIndex++) {
-        const std::size_t aOffset = aLaneIndex * aLaneLength;
-        if (!pLayer.SealData(pSource + aOffset,
-                             pScratch + aOffset,
-                             pDestination + aOffset,
-                             aLaneLength,
-                             pErrorCode)) {
+void Cryptex::Zero() {
+    mLayerAA.Zero();
+    mLayerAB.Zero();
+    mLayerAC.Zero();
+    mLayerAD.Zero();
+    mLayerBA.Zero();
+    mLayerBB.Zero();
+    mLayerBC.Zero();
+    mLayerBD.Zero();
+    Clear();
+    mStrength = EncryptionStrength::kNormal;
+}
+
+bool Cryptex::Build(EncryptionStrength pStrength, std::span<const std::uint8_t *const> pMaterials,
+                    std::span<std::uint8_t> pPackedRows) {
+    const std::size_t aMaterialCount = pStrength == EncryptionStrength::kWeak ? 4U :
+                                       pStrength == EncryptionStrength::kStrong ? 16U : 8U;
+    constexpr auto kPackedBytes = Kernel::kBlockBytes / 4U;
+    if (pPackedRows.size() < kPackedBytes || pMaterials.size() < aMaterialCount) {
+        return false;
+    }
+    const auto aCache = reinterpret_cast<std::uintptr_t>(pPackedRows.data());
+    for (const auto *aLane : pMaterials.first(aMaterialCount)) {
+        if (aLane == nullptr) {
+            return false;
+        }
+        const auto aMaterial = reinterpret_cast<std::uintptr_t>(aLane);
+        if (aCache <= aMaterial ? aMaterial - aCache < kPackedBytes
+                                : aCache - aMaterial < Kernel::kBlockBytes) {
             return false;
         }
     }
+    mStrength = pStrength;
+    // Zero-initialize rotation stages and shifts until the scheme supplies them.
+
+    if (mStrength == EncryptionStrength::kWeak) {
+        // Layer AA
+        mLayerAA.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAA.Add(new TwoCrowKernel({}, {}));
+
+        // Layer AB
+        mLayerAB.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAB.Add(new TwoRavenKernel({}, {}, pMaterials[0U]));
+
+        // Layer AC
+        mLayerAC.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAC.Add(new TwoCrowKernel({}, {}));
+
+        // Layer AD
+        mLayerAD.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAD.Add(new TwoRavenKernel({}, {}, pMaterials[1U]));
+        mLayerAD.Add(new BitReverseKernel{});
+
+        // Layer BA
+        mLayerBA.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBA.Add(new TwoCrowKernel({}, {}));
+
+        // Layer BB
+        mLayerBB.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBB.Add(new TwoRavenKernel({}, {}, pMaterials[2U]));
+
+        // Layer BC
+        mLayerBC.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBC.Add(new TwoCrowKernel({}, {}));
+
+        // Layer BD
+        mLayerBD.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBD.Add(new TwoRavenKernel({}, {}, pMaterials[3U]));
+
+    } else if (mStrength == EncryptionStrength::kStrong) {
+        // Layer AA
+        mLayerAA.Add(new PasswordXORKernel(pMaterials[0U]));
+        mLayerAA.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAA.Add(new TwoRavenKernel({}, {}, pMaterials[1U]));
+
+        // Layer AB
+        mLayerAB.Add(new PasswordXORKernel(pMaterials[2U]));
+        mLayerAB.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAB.Add(new TwoRavenKernel({}, {}, pMaterials[3U]));
+
+        // Layer AC
+        mLayerAC.Add(new PasswordXORKernel(pMaterials[4U]));
+        mLayerAC.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAC.Add(new TwoRavenKernel({}, {}, pMaterials[5U]));
+
+        // Layer AD
+        mLayerAD.Add(new PasswordXORKernel(pMaterials[6U]));
+        mLayerAD.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAD.Add(new TwoRavenKernel({}, {}, pMaterials[7U]));
+        mLayerAD.Add(new BitReverseKernel{});
+
+        // Layer BA
+        mLayerBA.Add(new PasswordXORKernel(pMaterials[8U]));
+        mLayerBA.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBA.Add(new TwoRavenKernel({}, {}, pMaterials[9U]));
+
+        // Layer BB
+        mLayerBB.Add(new PasswordXORKernel(pMaterials[10U]));
+        mLayerBB.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBB.Add(new TwoRavenKernel({}, {}, pMaterials[11U]));
+
+        // Layer BC
+        mLayerBC.Add(new PasswordXORKernel(pMaterials[12U]));
+        mLayerBC.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBC.Add(new TwoRavenKernel({}, {}, pMaterials[13U]));
+
+        // Layer BD
+        mLayerBD.Add(new PasswordXORKernel(pMaterials[14U]));
+        mLayerBD.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBD.Add(new TwoRavenKernel({}, {}, pMaterials[15U]));
+
+    } else { // Normal, including unrecognized strength values.
+        mStrength = EncryptionStrength::kNormal;
+        // Layer AA
+        mLayerAA.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAA.Add(new TwoRavenKernel({}, {}, pMaterials[0U]));
+
+        // Layer AB
+        mLayerAB.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAB.Add(new TwoRavenKernel({}, {}, pMaterials[1U]));
+
+        // Layer AC
+        mLayerAC.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAC.Add(new TwoRavenKernel({}, {}, pMaterials[2U]));
+
+        // Layer AD
+        mLayerAD.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerAD.Add(new TwoRavenKernel({}, {}, pMaterials[3U]));
+        mLayerAD.Add(new BitReverseKernel{});
+
+        // Layer BA
+        mLayerBA.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBA.Add(new TwoRavenKernel({}, {}, pMaterials[4U]));
+
+        // Layer BB
+        mLayerBB.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBB.Add(new TwoRavenKernel({}, {}, pMaterials[5U]));
+
+        // Layer BC
+        mLayerBC.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBC.Add(new TwoRavenKernel({}, {}, pMaterials[6U]));
+
+        // Layer BD
+        mLayerBD.Add(new FourToadKernel({}, {}, {}, {}, pPackedRows.first(kPackedBytes)));
+        mLayerBD.Add(new TwoRavenKernel({}, {}, pMaterials[7U]));
+
+    }
+    mMaterialCount = aMaterialCount;
+    mBuilt = true;
     return true;
 }
 
-bool SealL1(const EncryptionLayer &pLayer,
-            const std::uint8_t *pSource,
-            std::uint8_t *pScratch,
-            std::uint8_t *pDestination,
-            std::size_t pLength,
-            CipherErrorCode *pErrorCode) {
-    const std::size_t aLaneLength = pLength >> 2U;
-    for (std::size_t aLaneIndex=0U; aLaneIndex<4U; aLaneIndex++) {
-        const std::size_t aOffset = aLaneIndex * aLaneLength;
-        if (!pLayer.SealData(pSource + aOffset,
-                             pScratch + aOffset,
-                             pDestination + aOffset,
-                             aLaneLength,
-                             pErrorCode)) {
+bool Cryptex::SealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
+                       std::uint8_t *pWorkerB, std::uint8_t *pDestination,
+                       std::size_t pLength, KernelErrorCode *pErrorCode) const {
+    return Apply(false, pSource, pWorkerA, pWorkerB, pDestination, pLength, pErrorCode);
+}
+
+bool Cryptex::UnsealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
+                         std::uint8_t *pWorkerB, std::uint8_t *pDestination,
+                         std::size_t pLength, KernelErrorCode *pErrorCode) const {
+    return Apply(true, pSource, pWorkerA, pWorkerB, pDestination, pLength, pErrorCode);
+}
+
+bool Cryptex::Apply(bool pUnseal, const std::uint8_t *pSource, std::uint8_t *pWorkerA,
+                    std::uint8_t *pWorkerB, std::uint8_t *pDestination,
+                    std::size_t pLength, KernelErrorCode *pErrorCode) const {
+    const CryptexLayer *aLayers[kLayerCount] = {
+        &mLayerAA, &mLayerAB, &mLayerAC, &mLayerAD,
+        &mLayerBA, &mLayerBB, &mLayerBC, &mLayerBD
+    };
+    if (pLength == 0U) {
+        SetKernelErrorCode(pErrorCode, KernelErrorCode::kNone);
+        return true;
+    }
+
+    const std::uint8_t *aBuffers[] = {pSource, pWorkerA, pWorkerB, pDestination};
+    for (const auto *aBuffer : aBuffers) {
+        if (aBuffer == nullptr) {
+            SetKernelErrorCode(pErrorCode, KernelErrorCode::kNullBuffer);
             return false;
         }
     }
-    return true;
-}
-
-bool UnsealL2(const EncryptionLayer &pLayer,
-              const std::uint8_t *pSource,
-              std::uint8_t *pScratch,
-              std::uint8_t *pDestination,
-              std::size_t pLength,
-              CipherErrorCode *pErrorCode) {
-    const std::size_t aLaneLength = pLength >> 1U;
-    for (std::size_t aLaneIndex=0U; aLaneIndex<2U; aLaneIndex++) {
-        const std::size_t aOffset = aLaneIndex * aLaneLength;
-        if (!pLayer.UnsealData(pSource + aOffset,
-                               pScratch + aOffset,
-                               pDestination + aOffset,
-                               aLaneLength,
-                               pErrorCode)) {
-            return false;
+    for (std::size_t aFirst = 0U; aFirst < 4U; ++aFirst) {
+        for (std::size_t aSecond = aFirst + 1U; aSecond < 4U; ++aSecond) {
+            const auto aFirstAddress = reinterpret_cast<std::uintptr_t>(aBuffers[aFirst]);
+            const auto aSecondAddress = reinterpret_cast<std::uintptr_t>(aBuffers[aSecond]);
+            const auto aDistance = aFirstAddress < aSecondAddress
+                ? aSecondAddress - aFirstAddress : aFirstAddress - aSecondAddress;
+            if (aDistance < pLength) {
+                SetKernelErrorCode(pErrorCode, KernelErrorCode::kAliasedBuffer);
+                return false;
+            }
         }
     }
+
+    const std::uint8_t *aInput = pSource;
+    for (std::size_t aStep = 0U; aStep < kLayerCount; ++aStep) {
+        const bool aLast = aStep + 1U == kLayerCount;
+        std::uint8_t *aOutput = aLast ? pDestination : ((aStep & 1U) == 0U ? pWorkerA : pWorkerB);
+        // Keep three distinct buffers available to each CryptexLayer.
+        // Destination is temporary scratch until the final layer writes it.
+        std::uint8_t *aScratch = aStep == 0U ? pWorkerB
+            : (aLast ? (aInput == pWorkerA ? pWorkerB : pWorkerA) : pDestination);
+        const auto *aLayer = aLayers[pUnseal ? kLayerCount - 1U - aStep : aStep];
+        const bool aSuccess = pUnseal
+            ? aLayer->UnsealData(aInput, aScratch, aOutput, pLength, pErrorCode)
+            : aLayer->SealData(aInput, aScratch, aOutput, pLength, pErrorCode);
+        if (!aSuccess) return false;
+        aInput = aOutput;
+    }
+    SetKernelErrorCode(pErrorCode, KernelErrorCode::kNone);
     return true;
-}
-
-bool UnsealL1(const EncryptionLayer &pLayer,
-              const std::uint8_t *pSource,
-              std::uint8_t *pScratch,
-              std::uint8_t *pDestination,
-              std::size_t pLength,
-              CipherErrorCode *pErrorCode) {
-    const std::size_t aLaneLength = pLength >> 2U;
-    for (std::size_t aLaneIndex=0U; aLaneIndex<4U; aLaneIndex++) {
-        const std::size_t aOffset = aLaneIndex * aLaneLength;
-        if (!pLayer.UnsealData(pSource + aOffset,
-                               pScratch + aOffset,
-                               pDestination + aOffset,
-                               aLaneLength,
-                               pErrorCode)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-} // namespace
-
-void Cryptex3::AddCipherL3A(Cipher *pCipher) {
-    mLayerL3A.AddCipher(pCipher);
-}
-
-void Cryptex3::AddCipherL2A(Cipher *pCipher) {
-    mLayerL2A.AddCipher(pCipher);
-}
-
-void Cryptex3::AddCipherL1A(Cipher *pCipher) {
-    mLayerL1A.AddCipher(pCipher);
-}
-
-void Cryptex3::Free() {
-    mLayerL3A.Free();
-    mLayerL2A.Free();
-    mLayerL1A.Free();
-}
-
-void Cryptex3::Zero() {
-    mLayerL3A.Zero();
-    mLayerL2A.Zero();
-    mLayerL1A.Zero();
-}
-
-bool Cryptex3::SealData(const std::uint8_t *pSource,
-                        std::uint8_t *pWorkerA,
-                        std::uint8_t *pWorkerB,
-                        std::uint8_t *pDestination,
-                        std::size_t pLength,
-                        CipherErrorCode *pErrorCode) const {
-    if (pLength == 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNone);
-        return true;
-    }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination,
-                         pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!mLayerL3A.SealData(pSource, pWorkerB, pWorkerA,
-                            pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL2(mLayerL2A, pWorkerA, pDestination, pWorkerB,
-                pLength, pErrorCode)) {
-        return false;
-    }
-    return SealL1(mLayerL1A, pWorkerB, pWorkerA, pDestination,
-                  pLength, pErrorCode);
-}
-
-bool Cryptex3::UnsealData(const std::uint8_t *pSource,
-                          std::uint8_t *pWorkerA,
-                          std::uint8_t *pWorkerB,
-                          std::uint8_t *pDestination,
-                          std::size_t pLength,
-                          CipherErrorCode *pErrorCode) const {
-    if (pLength == 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNone);
-        return true;
-    }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination,
-                         pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!UnsealL1(mLayerL1A, pSource, pWorkerA, pWorkerB,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!UnsealL2(mLayerL2A, pWorkerB, pDestination, pWorkerA,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    return mLayerL3A.UnsealData(pWorkerA, pWorkerB, pDestination,
-                                pLength, pErrorCode);
-}
-
-void Cryptex6::AddCipherL3B(Cipher *pCipher) {
-    mLayerL3B.AddCipher(pCipher);
-}
-
-void Cryptex6::AddCipherL2B(Cipher *pCipher) {
-    mLayerL2B.AddCipher(pCipher);
-}
-
-void Cryptex6::AddCipherL1B(Cipher *pCipher) {
-    mLayerL1B.AddCipher(pCipher);
-}
-
-void Cryptex6::Free() {
-    Cryptex3::Free();
-    mLayerL3B.Free();
-    mLayerL2B.Free();
-    mLayerL1B.Free();
-}
-
-void Cryptex6::Zero() {
-    Cryptex3::Zero();
-    mLayerL3B.Zero();
-    mLayerL2B.Zero();
-    mLayerL1B.Zero();
-}
-
-bool Cryptex6::SealData(const std::uint8_t *pSource,
-                        std::uint8_t *pWorkerA,
-                        std::uint8_t *pWorkerB,
-                        std::uint8_t *pDestination,
-                        std::size_t pLength,
-                        CipherErrorCode *pErrorCode) const {
-    if (pLength == 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNone);
-        return true;
-    }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination,
-                         pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!mLayerL3A.SealData(pSource, pWorkerB, pWorkerA,
-                            pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL2(mLayerL2A, pWorkerA, pDestination, pWorkerB,
-                pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL1(mLayerL1A, pWorkerB, pDestination, pWorkerA,
-                pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!mLayerL3B.SealData(pWorkerA, pDestination, pWorkerB,
-                            pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL2(mLayerL2B, pWorkerB, pDestination, pWorkerA,
-                pLength, pErrorCode)) {
-        return false;
-    }
-    return SealL1(mLayerL1B, pWorkerA, pWorkerB, pDestination,
-                  pLength, pErrorCode);
-}
-
-bool Cryptex6::UnsealData(const std::uint8_t *pSource,
-                          std::uint8_t *pWorkerA,
-                          std::uint8_t *pWorkerB,
-                          std::uint8_t *pDestination,
-                          std::size_t pLength,
-                          CipherErrorCode *pErrorCode) const {
-    if (pLength == 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNone);
-        return true;
-    }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination,
-                         pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!UnsealL1(mLayerL1B, pSource, pWorkerB, pWorkerA,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!UnsealL2(mLayerL2B, pWorkerA, pDestination, pWorkerB,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!mLayerL3B.UnsealData(pWorkerB, pDestination, pWorkerA,
-                              pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!UnsealL1(mLayerL1A, pWorkerA, pDestination, pWorkerB,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!UnsealL2(mLayerL2A, pWorkerB, pDestination, pWorkerA,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    return mLayerL3A.UnsealData(pWorkerA, pWorkerB, pDestination,
-                                pLength, pErrorCode);
-}
-
-void Cryptex9::AddCipherL3C(Cipher *pCipher) {
-    mLayerL3C.AddCipher(pCipher);
-}
-
-void Cryptex9::AddCipherL2C(Cipher *pCipher) {
-    mLayerL2C.AddCipher(pCipher);
-}
-
-void Cryptex9::AddCipherL1C(Cipher *pCipher) {
-    mLayerL1C.AddCipher(pCipher);
-}
-
-void Cryptex9::Free() {
-    Cryptex6::Free();
-    mLayerL3C.Free();
-    mLayerL2C.Free();
-    mLayerL1C.Free();
-}
-
-void Cryptex9::Zero() {
-    Cryptex6::Zero();
-    mLayerL3C.Zero();
-    mLayerL2C.Zero();
-    mLayerL1C.Zero();
-}
-
-bool Cryptex9::SealData(const std::uint8_t *pSource,
-                        std::uint8_t *pWorkerA,
-                        std::uint8_t *pWorkerB,
-                        std::uint8_t *pDestination,
-                        std::size_t pLength,
-                        CipherErrorCode *pErrorCode) const {
-    if (pLength == 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNone);
-        return true;
-    }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination,
-                         pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!mLayerL3A.SealData(pSource, pWorkerB, pWorkerA,
-                            pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL2(mLayerL2A, pWorkerA, pDestination, pWorkerB,
-                pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL1(mLayerL1A, pWorkerB, pDestination, pWorkerA,
-                pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!mLayerL3B.SealData(pWorkerA, pDestination, pWorkerB,
-                            pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL2(mLayerL2B, pWorkerB, pDestination, pWorkerA,
-                pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL1(mLayerL1B, pWorkerA, pDestination, pWorkerB,
-                pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!mLayerL3C.SealData(pWorkerB, pDestination, pWorkerA,
-                            pLength, pErrorCode)) {
-        return false;
-    }
-    if (!SealL2(mLayerL2C, pWorkerA, pDestination, pWorkerB,
-                pLength, pErrorCode)) {
-        return false;
-    }
-    return SealL1(mLayerL1C, pWorkerB, pWorkerA, pDestination,
-                  pLength, pErrorCode);
-}
-
-bool Cryptex9::UnsealData(const std::uint8_t *pSource,
-                          std::uint8_t *pWorkerA,
-                          std::uint8_t *pWorkerB,
-                          std::uint8_t *pDestination,
-                          std::size_t pLength,
-                          CipherErrorCode *pErrorCode) const {
-    if (pLength == 0U) {
-        SetCipherErrorCode(pErrorCode, CipherErrorCode::kNone);
-        return true;
-    }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination,
-                         pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!UnsealL1(mLayerL1C, pSource, pWorkerA, pWorkerB,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!UnsealL2(mLayerL2C, pWorkerB, pDestination, pWorkerA,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!mLayerL3C.UnsealData(pWorkerA, pDestination, pWorkerB,
-                              pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!UnsealL1(mLayerL1B, pWorkerB, pDestination, pWorkerA,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!UnsealL2(mLayerL2B, pWorkerA, pDestination, pWorkerB,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!mLayerL3B.UnsealData(pWorkerB, pDestination, pWorkerA,
-                              pLength, pErrorCode)) {
-        return false;
-    }
-
-    if (!UnsealL1(mLayerL1A, pWorkerA, pDestination, pWorkerB,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    if (!UnsealL2(mLayerL2A, pWorkerB, pDestination, pWorkerA,
-                  pLength, pErrorCode)) {
-        return false;
-    }
-    return mLayerL3A.UnsealData(pWorkerA, pWorkerB, pDestination,
-                                pLength, pErrorCode);
 }

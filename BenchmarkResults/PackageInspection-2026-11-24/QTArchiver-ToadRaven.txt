@@ -1,0 +1,37 @@
+QTArchiver-ToadRaven package inspection — 2026-11-24
+
+App: /Users/icarus/Desktop/QTArchiver-ToadRaven.app
+Executable: /Users/icarus/Desktop/QTArchiver-ToadRaven.app/Contents/MacOS/QTArchiver
+Architecture: arm64 (native Apple Silicon).
+App version/build: 0.1.0 / 0.1.0.
+Executable SHA-256: df9f81a46001c3320f3f00bd0979d8a4d895172e0fc581cf058e479ff31bccb9
+
+Soccer is statically linked into the executable. No separate soccer library
+was found in the bundle or listed among the executable's dylib dependencies.
+No dedicated libsoccer version/commit identifier was found.
+
+Comparison archive: /Users/icarus/Desktop/CodexFireMage/Soccer/release/libsoccer-Mac/lib/libsoccer.a
+Archive SHA-256: a04cadf9bf6ee7a1e71e35569a3f21cafa4710bb41d90326604b9a9b39833b4e
+The current source/install CMake package version is 1.0.0; this is not a unique
+revision identifier and was not recovered as a dedicated app library stamp.
+
+Method: extract the archive's arm64 slice; compare named retained functions
+against executable instructions, normalizing Mach-O relocation fields and
+Darwin GOT-load-to-ADD linker relaxation. No new library was built or run.
+This is a comparison of the core objects below, not a full archive/commit proof.
+
+Object | matching functions | matching instruction bytes | unexplained differences
+Soccer3.cpp.o #1 | 7 | 28 | 0
+Soccer3.cpp.o #2 | 62 | 46280 | 0
+Soccer3Cryptex.cpp.o #1 | 5 | 8392 | 0
+FourToadKernel.cpp.o #1 | 21 | 9788 | 0
+FourCrowKernel.cpp.o #1 | 27 | 7200 | 0
+FourRavenKernel.cpp.o #1 | 27 | 7300 | 0
+CryptexLayer.cpp.o #1 | 10 | 1100 | 0
+Cryptex.cpp.o #1 | 15 | 15512 | 0
+
+Total: 174 matching functions; 95600 matching instruction bytes.
+The three kernels, API, composer and Cryptex core match the current release.
+The kernel code includes the optimized 1 MiB paths, NEON and worker machinery.
+Runtime encryption strength and actual throughput were not measured.
+The app bundle and project source files were not modified.

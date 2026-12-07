@@ -74,7 +74,7 @@ inline void Prepare(std::uint64_t pSeed=0x384C011AULL) {
     for (auto *aRotation : FreeRotations()) *aRotation = 0;
     for (std::size_t aGeneration=0U;aGeneration<RandomShuffleLayout::kGenerationCount;++aGeneration) {
         for (auto &aByte : Soccer3::mRandom) aByte=static_cast<std::uint8_t>(aRandom());
-        Soccer3::Shuffle_CROWSCIMASSORMATEX();
+        Soccer3::Shuffle_Round(aGeneration);
     }
 
 }

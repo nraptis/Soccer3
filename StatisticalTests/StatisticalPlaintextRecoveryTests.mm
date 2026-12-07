@@ -33,13 +33,8 @@ using namespace StatisticalRecovery;
             XCTFail(@"FlameToad victim roundtrip failed before attacker training");return;
         }
 
-        std::printf("CONFIG | flame-toad-vault | strength=%u fixture=%zu bit_plane_words=%llu,%llu,%llu bit_plane_policy=seeded-word-sums-v1 rotation_policy=flat-window-lists-forward-units-v4 rotation_candidates=%zu shuffle_bytes=%zu\n",
-            unsigned(strength),fixture,
-            static_cast<unsigned long long>(Soccer3Internal::mBitPlaneWordA),
-            static_cast<unsigned long long>(Soccer3Internal::mBitPlaneWordB),
-            static_cast<unsigned long long>(Soccer3Internal::mBitPlaneWordC),
-            Soccer3Internal::mRotationCandidatesRead,
-            Soccer3Internal::mRotationShuffleBytesRead);
+        std::printf("CONFIG | flame-toad-vault | strength=%u fixture=%zu rotation_policy=zero-placeholders\n",
+            unsigned(strength),fixture);
         const Oracle victim = [](const Bytes &input, Bytes &output) {
             if (input.size() != kBlockBytes) { return false; }
             Bytes source = input;

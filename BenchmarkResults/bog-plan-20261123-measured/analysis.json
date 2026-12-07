@@ -1,0 +1,113 @@
+{
+  "scope": "Complete current eight-layer schedules with representative deterministic parameters. Seed/build excluded; 1 MiB. Proposal range kernels are experimental, not active production composition.",
+  "proposals": {
+    "4 layers serial": {
+      "encrypt": {
+        "us_per_MiB": 1932.94,
+        "fraction_of_current": {
+          "Weak": 0.9681642875031305,
+          "Normal": 0.9256754815290164,
+          "Strong": 0.7835502047103652
+        }
+      },
+      "decrypt": {
+        "us_per_MiB": 1958.92,
+        "fraction_of_current": {
+          "Weak": 0.9102957304039109,
+          "Normal": 0.8143876876514828,
+          "Strong": 0.6964553631741743
+        }
+      }
+    },
+    "4 layers four workers": {
+      "encrypt": {
+        "us_per_MiB": 1007.97,
+        "fraction_of_current": {
+          "Weak": 0.5048685199098423,
+          "Normal": 0.4827118871340045,
+          "Strong": 0.4085978353399003
+        }
+      },
+      "decrypt": {
+        "us_per_MiB": 1056.93,
+        "fraction_of_current": {
+          "Weak": 0.4911476049740702,
+          "Normal": 0.4394006793077215,
+          "Strong": 0.3757706118676006
+        }
+      }
+    },
+    "6 layers serial": {
+      "encrypt": {
+        "us_per_MiB": 2896.35,
+        "fraction_of_current": {
+          "Weak": 1.4507137490608564,
+          "Normal": 1.3870478033082074,
+          "Strong": 1.1740848838623372
+        }
+      },
+      "decrypt": {
+        "us_per_MiB": 2914.5,
+        "fraction_of_current": {
+          "Weak": 1.3543467350694252,
+          "Normal": 1.2116538274458613,
+          "Strong": 1.0361929818324032
+        }
+      }
+    },
+    "6 layers four workers": {
+      "encrypt": {
+        "us_per_MiB": 1520.55,
+        "fraction_of_current": {
+          "Weak": 0.7616078136739294,
+          "Normal": 0.728183934027412,
+          "Strong": 0.6163808828894564
+        }
+      },
+      "decrypt": {
+        "us_per_MiB": 1570.54,
+        "fraction_of_current": {
+          "Weak": 0.7298183981114891,
+          "Normal": 0.652925305251955,
+          "Strong": 0.5583745155900025
+        }
+      }
+    },
+    "8 layers serial": {
+      "encrypt": {
+        "us_per_MiB": 3348.02,
+        "fraction_of_current": {
+          "Weak": 1.6769446531430003,
+          "Normal": 1.6033503500723132,
+          "Strong": 1.3571770237950465
+        }
+      },
+      "decrypt": {
+        "us_per_MiB": 3357.62,
+        "fraction_of_current": {
+          "Weak": 1.560261343147642,
+          "Normal": 1.39587343424559,
+          "Strong": 1.193735556582643
+        }
+      }
+    },
+    "8 layers four workers": {
+      "encrypt": {
+        "us_per_MiB": 1726.51,
+        "fraction_of_current": {
+          "Weak": 0.8647683446030553,
+          "Normal": 0.8268171674313025,
+          "Strong": 0.6998702825408407
+        }
+      },
+      "decrypt": {
+        "us_per_MiB": 1779.42,
+        "fraction_of_current": {
+          "Weak": 0.82688339931969,
+          "Normal": 0.7397636142164057,
+          "Strong": 0.6326376790983753
+        }
+      }
+    }
+  }
+}

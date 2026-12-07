@@ -1,0 +1,15 @@
+PASS: scalar exhaustive arithmetic (131072 combinations), preserved nibbles, pair/in-place round trips, invalid inputs.
+PASS: NEON encrypt/decrypt/in-place, sequential pair, exact fused pair, pair+RBIT; 30 length/offset cases.
+scalar: 1 MiB blocks; 32-byte windows; offsets 127,2671; single caller thread.
+11 samples x 32 passes; warm buffers; median (min..max). Pair counts one complete High then Low.
+case                       us/1MiB                  ns/byte    GiB/s
+copy                        14.417 (  12.863..  15.876)   0.0137    67.74
+scalar High                582.964 ( 542.361.. 594.935)   0.5560     1.68
+scalar Low                 359.397 ( 330.307.. 367.225)   0.3427     2.72
+scalar High+Low            915.874 ( 892.674.. 948.615)   0.8734     1.07
+NEON High                   30.240 (  28.105..  31.734)   0.0288    32.29
+NEON Low                    30.612 (  28.691..  31.850)   0.0292    31.90
+NEON High+Low               63.221 (  59.547..  65.845)   0.0603    15.45
+NEON fused High+Low         57.376 (  52.492..  59.023)   0.0547    17.02
+NEON High+Low+RBIT          62.214 (  56.458..  65.102)   0.0593    15.70
+Checksum: 3214629

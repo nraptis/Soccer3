@@ -1,0 +1,78 @@
+
+All cipher speed benchmark
+Prepared entries: 49 (construction and material preparation excluded)
+Block: 1048576 bytes (1.00 MiB) | 100 measured runs per direction
+Discard: 10 fastest + 10 slowest | Keep: 80 | Untimed warm-ups: 4
+Backend: NEON | Build: optimized for size | One caller; ciphers retain their normal worker usage
+FourToad uses its existing helper pool; first-use worker startup is covered by untimed warm-up.
+Coverage instrumentation: absent
+Reports: /private/tmp/all-cipher-speeds.RP3a6x/final-report
+
+Bog
+Cipher                               Encrypt mean     Decrypt mean
+BogAA                                   47.291 us        46.973 us
+BogAB                                   47.197 us        46.430 us
+BogAC                                   47.029 us        47.041 us
+BogAD                                   46.780 us        46.834 us
+BogAE                                   46.928 us        46.476 us
+BogAF                                   46.765 us        46.708 us
+BogBA                                   48.762 us        48.794 us
+BogBB                                   48.920 us        48.788 us
+BogBC                                   48.926 us        48.756 us
+BogBD                                   49.078 us        48.805 us
+BogBE                                   48.579 us        48.523 us
+BogBF                                   48.646 us        48.560 us
+BogCA                                   49.045 us        48.799 us
+BogCB                                   48.998 us        48.273 us
+BogCC                                   48.830 us        49.051 us
+BogCD                                   48.797 us        48.316 us
+BogCE                                   49.638 us        49.615 us
+BogCF                                   49.315 us        48.915 us
+BogDA                                   46.840 us        46.691 us
+BogDB                                   46.819 us        46.433 us
+BogDC                                   46.835 us        46.800 us
+BogDD                                   46.974 us        46.398 us
+BogDE                                   47.114 us        46.868 us
+BogDF                                   47.001 us        46.383 us
+
+Quirk High
+Cipher                               Encrypt mean     Decrypt mean
+QuirkHighA                              47.033 us        47.007 us
+QuirkHighB                              46.492 us        46.454 us
+QuirkHighC                              46.387 us        46.660 us
+QuirkHighD                              45.744 us        45.664 us
+QuirkHighE                              46.885 us        46.649 us
+QuirkHighF                              46.330 us        46.319 us
+QuirkHighG                              46.651 us        46.023 us
+QuirkHighH                              47.093 us        46.704 us
+
+Quirk Low
+Cipher                               Encrypt mean     Decrypt mean
+QuirkLowA                               47.615 us        47.068 us
+QuirkLowB                               46.698 us        46.220 us
+QuirkLowC                               45.963 us        46.323 us
+QuirkLowD                               46.445 us        46.648 us
+QuirkLowE                               46.847 us        46.511 us
+QuirkLowF                               46.890 us        46.336 us
+QuirkLowG                               46.526 us        46.263 us
+QuirkLowH                               46.647 us        46.736 us
+
+XOR / movement
+Cipher                               Encrypt mean     Decrypt mean
+PasswordXORCipher                       33.917 us        32.406 us
+ShiftMaskedCipher                       32.609 us        32.502 us
+BitReverseCipher                        21.356 us        22.040 us
+
+Toad
+Cipher                               Encrypt mean     Decrypt mean
+FlameToadCipher (packed)               115.235 us       115.760 us
+FlameToadCipher (direct)               185.363 us       184.420 us
+FourToad                               181.186 us       166.114 us
+
+Corvid
+Cipher                               Encrypt mean     Decrypt mean
+FourCrow                                44.119 us        43.928 us
+FourRaven                               56.385 us        85.217 us
+EightRaven                              70.512 us       126.854 us
+
+Finished: 49 ciphers. Means include cipher execution only.

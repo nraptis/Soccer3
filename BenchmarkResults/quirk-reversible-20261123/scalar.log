@@ -1,0 +1,28 @@
+PASS: both updates, eight presets; 16,777,216 nibble cases plus inverses; chunk/lane directions; wrap/unaligned/in-place; invalid inputs; reversible sequences.
+PASS: explicit NEON matches the scalar implementation and independent byte-index oracle.
+scalar: 1 MiB; 256-byte windows; offsets 127,2671,7903; 16-byte chunk-order reversal only.
+Default update: ADD into the existing low nibble.
+Single caller thread; warm buffers; 11 samples x 32 passes, median (min..max).
+implementation variant ABC  us/1MiB                   GiB/s
+reference      A      FFF   748.497 ( 734.353.. 796.539)    1.30
+reference      B      FFR   727.203 ( 697.665.. 742.062)    1.34
+reference      C      FRF   719.244 ( 682.523.. 770.452)    1.36
+reference      D      FRR   714.499 ( 678.411.. 732.341)    1.37
+reference      E      RFF   735.815 ( 711.376.. 762.225)    1.33
+reference      F      RFR   714.760 ( 697.441.. 742.146)    1.37
+reference      G      RRF   715.612 ( 688.887.. 776.625)    1.36
+reference      H      RRR   729.514 ( 718.615.. 757.694)    1.34
+NEON           A      FFF    64.057 (  55.967..  91.884)   15.25
+NEON           B      FFR    64.370 (  55.404..  89.839)   15.17
+NEON           C      FRF    57.609 (  55.277..  86.448)   16.95
+NEON           D      FRR    61.819 (  55.099..  90.785)   15.80
+NEON           E      RFF    61.405 (  55.372..  83.717)   15.90
+NEON           F      RFR    69.910 (  58.074..  96.018)   13.97
+NEON           G      RRF    57.746 (  55.109..  79.779)   16.91
+NEON           H      RRR    59.379 (  55.710..  92.324)   16.45
+Checksum: 5765584
+Paired NEON ADD/XOR: all eight directions, encryption and decryption; alternate timing order.
+17 samples x 64 passes per operator; values >1 mean ADD takes longer.
+Encrypt median paired ADD/XOR ratio: 1.0173
+Decrypt median paired ADD/XOR ratio: 1.0155
+Overall median paired ADD/XOR ratio: 1.0155

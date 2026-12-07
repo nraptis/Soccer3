@@ -56,14 +56,15 @@ set(SOCCER_LIBRARY_SOURCES
     "${SOCCER_SOURCE_ROOT}/Public/Soccer3.cpp"
     "${SOCCER_COMPOSER_ROOT}/BitPlane.cpp"
     "${SOCCER_COMPOSER_ROOT}/BitPlaneFarm.cpp"
+    "${SOCCER_COMPOSER_ROOT}/RBPSchemeData.cpp"
     "${SOCCER_COMPOSER_ROOT}/Soccer3.cpp"
-    "${SOCCER_COMPOSER_ROOT}/Soccer3Cryptex.cpp"
     "${SOCCER_COMPOSER_ROOT}/SoccerFolding.cpp"
     "${SOCCER_ENCRYPTER_ROOT}/Kernels/FourToadKernel.cpp"
-    "${SOCCER_ENCRYPTER_ROOT}/Kernels/FourCrowKernel.cpp"
-    "${SOCCER_ENCRYPTER_ROOT}/Kernels/FourRavenKernel.cpp"
-    "${SOCCER_ENCRYPTER_ROOT}/CryptexLayer.cpp"
-    "${SOCCER_ENCRYPTER_ROOT}/Cryptex.cpp"
+    "${SOCCER_ENCRYPTER_ROOT}/Kernels/TwoCrowKernel.cpp"
+    "${SOCCER_ENCRYPTER_ROOT}/Kernels/TwoRavenKernel.cpp"
+    "${SOCCER_ENCRYPTER_ROOT}/VaultPass.cpp"
+    "${SOCCER_ENCRYPTER_ROOT}/VaultStack.cpp"
+    "${SOCCER_ENCRYPTER_ROOT}/Vault.cpp"
     ${SOCCER_CORE_SOURCES}
     ${SOCCER_FAMILY_SOURCES}
     ${SOCCER_PUBLIC_HEADERS}

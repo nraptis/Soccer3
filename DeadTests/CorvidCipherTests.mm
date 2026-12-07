@@ -1,7 +1,7 @@
 #import <XCTest/XCTest.h>
 
-#include "FourCrow.hpp"
-#include "FourRaven.hpp"
+#include "TwoCrowKernel.hpp"
+#include "TwoRavenKernel.hpp"
 #include "EightRaven.hpp"
 #include "ShiftMaskedCipher.hpp"
 #include "PasswordXORCipher.hpp"
@@ -42,10 +42,10 @@
             aShifts[2].mRotation = aShifts[0].mRotation;
             aShifts[3].mRotation = std::numeric_limits<std::size_t>::max();
         }
-        FourCrow aCrow(aShifts[0], aShifts[1]);
-        FourRaven aFourRaven(aShifts[0], aShifts[1], aMaterial.data());
+        TwoCrowKernel aCrow(aShifts[0], aShifts[1]);
+        TwoRavenKernel aTwoRaven(aShifts[0], aShifts[1], aMaterial.data());
         EightRaven aEightRaven(aShifts[0], aShifts[1], aShifts[2], aShifts[3], aMaterial.data());
-        Cipher *aCiphers[] = {&aCrow, &aFourRaven, &aEightRaven};
+        Cipher *aCiphers[] = {&aCrow, &aTwoRaven, &aEightRaven};
         for (std::size_t aVariant = 0U; aVariant < 3U; ++aVariant) {
             aExpected = aSource;
             const std::size_t aPairCount = aVariant == 2U ? 4U : 2U;
@@ -94,7 +94,7 @@
                     const auto aMaskA = static_cast<std::uint8_t>((1U << aRowA) | (1U << aRowB));
                     const auto aMaskB = static_cast<std::uint8_t>((1U << aRowC) | (1U << aRowD));
                     if ((aMaskA & aMaskB) != 0U) continue;
-                    FourCrow aCipher({aMaskA, 15U}, {aMaskB, 3U});
+                    TwoCrowKernel aCipher({aMaskA, 15U}, {aMaskB, 3U});
                     for (std::size_t aIndex = 0U; aIndex < 16U; ++aIndex)
                         aExpected[aIndex] = (aSource[aIndex] & ~(aMaskA | aMaskB)) |
                             (aSource[(aIndex + 1U) % 16U] & aMaskA) |
@@ -111,10 +111,10 @@
 - (void)testInvalidParametersAndZero {
     std::uint8_t aSource[128]{}, aOutput[64], aMaterial[128]{};
     std::fill(std::begin(aOutput), std::end(aOutput), 0xA5U);
-    FourCrow aCrow({0x03U, 1U}, {0x0CU, 3U});
-    FourRaven aFour({0x03U, 1U}, {0x0CU, 3U}, aMaterial);
+    TwoCrowKernel aCrow({0x03U, 1U}, {0x0CU, 3U});
+    TwoRavenKernel aTwo({0x03U, 1U}, {0x0CU, 3U}, aMaterial);
     EightRaven aEight({0x03U, 1U}, {0x0CU, 3U}, {0x30U, 5U}, {0xC0U, 7U}, aMaterial);
-    Cipher *aCiphers[] = {&aCrow, &aFour, &aEight};
+    Cipher *aCiphers[] = {&aCrow, &aTwo, &aEight};
     CipherErrorCode aError{};
     for (auto *aCipher : aCiphers) {
         for (bool aUnseal : {false, true}) {
@@ -139,16 +139,16 @@
         XCTAssertFalse(aCipher->SealData(aSource, nullptr, aOutput, 64U, &aError));
         XCTAssertTrue(aError == CipherErrorCode::kInvalidParameter);
     }
-    FourCrow aOverlappingMasks({0x03U, 1U}, {0x06U, 2U});
-    FourCrow aBadCount({0x07U, 1U}, {0x18U, 2U});
-    FourRaven aMissingMaterial({0x03U, 1U}, {0x0CU, 2U}, nullptr);
+    TwoCrowKernel aOverlappingMasks({0x03U, 1U}, {0x06U, 2U});
+    TwoCrowKernel aBadCount({0x07U, 1U}, {0x18U, 2U});
+    TwoRavenKernel aMissingMaterial({0x03U, 1U}, {0x0CU, 2U}, nullptr);
     XCTAssertFalse(aOverlappingMasks.SealData(aSource, nullptr, aOutput, 64U, &aError));
     XCTAssertTrue(aError == CipherErrorCode::kInvalidParameter);
     XCTAssertFalse(aBadCount.SealData(aSource, nullptr, aOutput, 64U, &aError));
     XCTAssertTrue(aError == CipherErrorCode::kInvalidParameter);
     XCTAssertFalse(aMissingMaterial.SealData(aSource, nullptr, aOutput, 64U, &aError));
     XCTAssertTrue(aError == CipherErrorCode::kNullBuffer);
-    FourRaven aAliasedMaterial({0x03U, 1U}, {0x0CU, 2U}, aMaterial);
+    TwoRavenKernel aAliasedMaterial({0x03U, 1U}, {0x0CU, 2U}, aMaterial);
     XCTAssertFalse(aAliasedMaterial.SealData(aSource, nullptr, aMaterial + 1U, 64U, &aError));
     XCTAssertTrue(aError == CipherErrorCode::kAliasedBuffer);
     XCTAssertTrue(std::all_of(std::begin(aOutput), std::end(aOutput), [](auto aByte) { return aByte == 0xA5U; }));

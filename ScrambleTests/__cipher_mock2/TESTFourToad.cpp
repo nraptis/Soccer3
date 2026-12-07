@@ -152,7 +152,12 @@ bool TESTFourToad::UnsealData(const std::uint8_t *pSource, std::uint8_t *pWorker
 
 bool TESTFourToad::Apply(bool pInverse, const std::uint8_t *pSource,
                         std::uint8_t *pDestination, std::size_t pLength) const {
-    if (pLength == 0U) return true;
+    if (pLength == 0U) {
+        return true;
+    }
+    if (pLength % kWindowBytes != 0U) {
+        return false;
+    }
 
     // Deliberately use a complete snapshot instead of a packed-key cache or
     // threads: every sample clearly comes from the current stage's input.
@@ -160,8 +165,9 @@ bool TESTFourToad::Apply(bool pInverse, const std::uint8_t *pSource,
     for (std::size_t aStep = 0U; aStep < mStages.size(); ++aStep) {
         const std::size_t aStageIndex = pInverse ? mStages.size() - 1U - aStep : aStep;
         ApplyStage(mStages[aStageIndex], pInverse, aStageInput.data(), pDestination, pLength);
-        if (aStep + 1U < mStages.size())
+        if (aStep + 1U < mStages.size()) {
             std::copy_n(pDestination, pLength, aStageInput.data());
+        }
     }
     return true;
 }

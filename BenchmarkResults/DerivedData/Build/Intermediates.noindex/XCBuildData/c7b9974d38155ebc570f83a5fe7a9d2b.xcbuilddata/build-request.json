@@ -1,0 +1,79 @@
+{
+  "buildCommand" : {
+    "command" : "build",
+    "skipDependencies" : false,
+    "style" : "buildAndRun"
+  },
+  "configuredTargets" : [
+    {
+      "guid" : "8351dcc3a1bc69cd57a67c581c68cfe44436daf792860108367bbb71f9a617d9"
+    },
+    {
+      "guid" : "8351dcc3a1bc69cd57a67c581c68cfe4ed734db0c1dc16d1c03afe09233c5809"
+    },
+    {
+      "guid" : "8351dcc3a1bc69cd57a67c581c68cfe4ef8dc5d11426ec7453a067556789893e"
+    },
+    {
+      "guid" : "8351dcc3a1bc69cd57a67c581c68cfe41e28fef68b86e2decfdb4d1b85cbc417"
+    }
+  ],
+  "containerPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/Scramble.xcodeproj",
+  "continueBuildingAfterErrors" : false,
+  "dependencyScope" : "workspace",
+  "enableIndexBuildArena" : false,
+  "hideShellScriptEnvironment" : false,
+  "parameters" : {
+    "action" : "build",
+    "activeArchitecture" : "arm64",
+    "activeRunDestination" : {
+      "disableOnlyActiveArch" : false,
+      "hostTargetedPlatform" : null,
+      "platform" : "macosx",
+      "sdk" : "macosx27.2",
+      "sdkVariant" : "macos",
+      "supportedArchitectures" : [
+        "arm64e",
+        "arm64",
+        "x86_64"
+      ],
+      "targetArchitecture" : "arm64"
+    },
+    "arenaInfo" : {
+      "buildIntermediatesPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex",
+      "buildProductsPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Products",
+      "derivedDataPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData",
+      "indexDataStoreFolderPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Index.noindex/DataStore",
+      "indexEnableDataStore" : true,
+      "indexPCHPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Index.noindex/PrecompiledHeaders",
+      "pchPath" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Intermediates.noindex/PrecompiledHeaders"
+    },
+    "configurationName" : "Release",
+    "overrides" : {
+      "commandLine" : {
+        "table" : {
+          "CLANG_ENABLE_CODE_COVERAGE" : "NO",
+          "CODE_SIGNING_ALLOWED" : "NO",
+          "GCC_GENERATE_TEST_COVERAGE_FILES" : "NO",
+          "GCC_INSTRUMENT_PROGRAM_FLOW_ARCS" : "NO"
+        }
+      },
+      "synthesized" : {
+        "table" : {
+          "CLANG_COVERAGE_MAPPING" : "YES",
+          "CLANG_PROFILE_DATA_DIRECTORY" : "/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/ProfileData",
+          "ENABLE_PREVIEWS" : "NO",
+          "ENABLE_XOJIT_PREVIEWS" : "YES",
+          "ONLY_ACTIVE_ARCH" : "YES"
+        }
+      }
+    }
+  },
+  "schedulerLaneWidthOverride" : 4,
+  "schemeCommand" : "test",
+  "showNonLoggedProgress" : true,
+  "useDryRun" : false,
+  "useImplicitDependencies" : true,
+  "useLegacyBuildLocations" : false,
+  "useParallelTargets" : true
+}

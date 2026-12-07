@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>logFormatVersion</key>
+	<integer>13</integer>
+	<key>logs</key>
+	<dict>
+		<key>57D1ABD3-FF02-40B5-9F3E-80798E86C7CA</key>
+		<dict>
+			<key>className</key>
+			<string>IDECommandLineBuildLog</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
+			<key>fileName</key>
+			<string>57D1ABD3-FF02-40B5-9F3E-80798E86C7CA.xcactivitylog</string>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>W</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>127</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>Scramble project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>Scramble</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Building project Scramble with scheme Scramble and configuration Release</string>
+			<key>timeStartedRecording</key>
+			<real>817597967.27100503</real>
+			<key>timeStoppedRecording</key>
+			<real>817598020.24206805</real>
+			<key>title</key>
+			<string>Building project Scramble with scheme Scramble and configuration Release</string>
+			<key>uniqueIdentifier</key>
+			<string>57D1ABD3-FF02-40B5-9F3E-80798E86C7CA</string>
+		</dict>
+		<key>683E7F18-F9C5-40B2-AA9F-3D0FE797142E</key>
+		<dict>
+			<key>className</key>
+			<string>IDECommandLineBuildLog</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
+			<key>fileName</key>
+			<string>683E7F18-F9C5-40B2-AA9F-3D0FE797142E.xcactivitylog</string>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>S</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>0</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>Scramble project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>Scramble</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Building project Scramble with scheme Scramble and configuration Release</string>
+			<key>timeStartedRecording</key>
+			<real>817598082.57109904</real>
+			<key>timeStoppedRecording</key>
+			<real>817598088.55156898</real>
+			<key>title</key>
+			<string>Building project Scramble with scheme Scramble and configuration Release</string>
+			<key>uniqueIdentifier</key>
+			<string>683E7F18-F9C5-40B2-AA9F-3D0FE797142E</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

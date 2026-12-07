@@ -1,0 +1,11 @@
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin25.6.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+arm64
+14:49  1 user, load averages: 4.03 4.17 3.84
+256-byte windows; reverse sixteen 16-byte chunks, preserving bytes inside each chunk.
+Scalar reference: -O3 -fno-vectorize -fno-slp-vectorize; auto reference: -O3; explicit NEON: -O3.
+No LTO; one caller thread; 11 samples x 32 passes; warm 1 MiB input.
+Replacement semantics are intentionally many-to-one; no inverse exists.
+14:49  1 user, load averages: 4.03 4.16 3.84

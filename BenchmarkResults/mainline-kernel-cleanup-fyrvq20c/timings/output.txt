@@ -1,0 +1,19 @@
+
+Mainline kernel speed benchmark
+Prepared entries: 5 (construction and material preparation excluded)
+Block: 1048576 bytes (1.00 MiB) | 100 measured runs per direction
+Discard: 10 fastest + 10 slowest | Keep: 80 | Untimed warm-ups: 4
+Backend: NEON | Build: optimized for size | One caller; kernels retain their normal worker usage
+Kernel worker teams start during untimed warm-up.
+Coverage instrumentation: absent
+Reports: /Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/mainline-kernel-cleanup-fyrvq20c/timings
+
+Mainline
+Kernel                               Encrypt mean     Decrypt mean
+FourToad                               127.905 us       105.428 us
+FourCrow                                40.258 us        33.654 us
+FourRaven                               42.944 us        43.800 us
+PasswordXORCipher                       32.745 us        31.903 us
+BitReverseCipher                        21.272 us        21.775 us
+
+Finished: 5 kernels. Means include kernel execution only.

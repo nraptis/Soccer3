@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     'BenchmarkResults/quirk-ciphers-20261123/final-validation'
+relocations:     []
+...

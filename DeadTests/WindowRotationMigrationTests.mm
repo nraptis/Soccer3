@@ -27,15 +27,17 @@ bool SamePack(const WindowRotationPack &pA, const WindowRotationPack &pB) {
                                       aStrength == EncryptionStrength::kNormal ? 8U : 16U;
         constexpr std::size_t kChangedJob = 7U;
         Soccer3::mRandom[RandomShuffleLayout::RotationBegin(RandomShuffleLayout::UnitBegin(kChangedJob))] = 1U;
-        Soccer3::mRandom[RandomShuffleLayout::CrossBegin(RandomShuffleLayout::UnitBegin(17U), aLaneCount) + RandomShuffleLayout::CrossBytes(aLaneCount) - 1U] = 1U;
-        Soccer3::Shuffle_CROWSCIMASSORMATEX();
-        Soccer3::Shuffle_CROPER(4U * aLaneCount);
+        const auto aCrossLane = RandomShuffleLayout::CrossLane(0U, 17U, aLaneCount);
+        Soccer3::mRandom[9640U + 2U * aCrossLane + 1U] = 1U;
+        std::fill_n(Soccer3::mCrossPoolCount, aLaneCount, 4U * aLaneCount);
+        Soccer3::Shuffle_Round(0);
+        Soccer3::Shuffle_CROPER(9640, 11688);
         for (std::size_t aJob = 0U; aJob < WindowRotationFarm::kJobCount; ++aJob) {
             XCTAssertEqual(Soccer3::mWindowRotationBase[aJob][0U], aJob == kChangedJob ? 1U : 0U);
             XCTAssertEqual(Soccer3::mWindowRotationBase[aJob][1U], aJob == kChangedJob ? 0U : 1U);
         }
         for (std::size_t aLane = 0U; aLane < 16U; ++aLane) {
-            XCTAssertEqual(Soccer3::mCrossPermutations[aLane][0U], aLane == RandomShuffleLayout::CrossLane(0U,17U,aLaneCount) ? 1U : 0U);
+            XCTAssertEqual(Soccer3::mCrossPermutations[aLane][0U], aLane == aCrossLane ? 1U : 0U);
             for (std::size_t aIndex = 2U; aIndex < 64U; ++aIndex)
                 XCTAssertEqual(Soccer3::mCrossPermutations[aLane][aIndex], aIndex);
         }

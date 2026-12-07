@@ -6,7 +6,6 @@
 #ifndef SOCCER_ENCRYPTION_STRENGTH_DEFINED
 #define SOCCER_ENCRYPTION_STRENGTH_DEFINED
 enum class EncryptionStrength : std::uint8_t {
-    kTest = 3,
     kWeak = 0,
     kNormal = 1,
     kStrong = 2,
@@ -16,15 +15,15 @@ enum class EncryptionStrength : std::uint8_t {
 // Stable identifiers include archived experiments for historical diagnostics.
 // Preserve their numeric values; do not recycle retired identifiers.
 // The historical IDs and lane/category flags are in Dead Code/SoccerTypes_Legacy.hpp.
-// Kernel selection and material budgets are explicit in Cryptex::Build.
+// Kernel selection and material budgets are explicit in Vault::Build.
 enum class KernelType : std::uint32_t {
     kNone = 0U,
     kPasswordXORKernel = 0x00001041U,
     kShiftMaskedCipher = 0x0000402AU,
     kFlameToadCipher = 0x0008003FU,
     kFourToadKernel = 0x00080040U,
-    kFourCrowKernel = 0x00080041U,
-    kFourRavenKernel = 0x00080042U,
+    kTwoCrowKernel = 0x00080041U,
+    kTwoRavenKernel = 0x00080042U,
     kEightRaven = 0x00080043U,
     kQuirkHighA = 0x00080050U,
     kQuirkHighB = 0x00080051U,

@@ -1,0 +1,3 @@
+PASS: no vector REV, TBL, RBIT, or EXT instructions; chunk reversals use load addresses.
+XOR core: 4 operations. ADD forward: 5 operations (shift/add/SRI); inverse subtracts and restores high bits.
+Static probe opcode counts: {'and': 384, 'eor': 512, 'ushr': 256, 'sub': 128, 'bif': 128, 'shl': 128, 'add': 128, 'sri': 128}

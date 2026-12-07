@@ -1,0 +1,33 @@
+PASS: all 32 independent kernels; no vector shuffles.
+QuirkHighASeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighAUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighBSeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighBUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighCSeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighCUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighDSeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighDUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighESeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighEUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighFSeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighFUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighGSeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighGUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkHighHSeal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16, 'sri': 16}
+QuirkHighHUnseal: 5 data operations/16 bytes; {'and': 16, 'eor': 16, 'ushr': 16, 'sub': 16, 'bif': 6, 'bit': 10}
+QuirkLowASeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowAUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowBSeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowBUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowCSeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowCUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowDSeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowDUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowESeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowEUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowFSeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowFUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowGSeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowGUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}
+QuirkLowHSeal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'add': 16}
+QuirkLowHUnseal: 4 data operations/16 bytes; {'and': 16, 'eor': 16, 'shl': 16, 'sub': 16}

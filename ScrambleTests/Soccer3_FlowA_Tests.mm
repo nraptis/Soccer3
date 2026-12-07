@@ -16,6 +16,23 @@
 #include <unordered_set>
 
 namespace {
+void RunPrelude(std::uint8_t *pPassword, std::size_t pPasswordByteLength, std::uint64_t pNonce) {
+    std::uint64_t aIngress = 0xE025CAEA83AB99CFULL;
+    std::uint64_t aCarry = 0x6530BC4A53A443B8ULL;
+    std::uint64_t aWandererA = 0x4E06885276D20E3DULL;
+    std::uint64_t aWandererB = 0xEBF1E1AB6DF26920ULL;
+    std::uint64_t aWandererC = 0x99478E05E833FBB1ULL;
+    std::uint64_t aWandererD = 0x73A9F7B5B01778B2ULL;
+    std::uint64_t aWandererE = 0xB9AB363EA936D1EDULL;
+    std::uint64_t aWandererF = 0x847430D62AD62F79ULL;
+    std::uint64_t aWandererG = 0x0D6FE89E3169B0E1ULL;
+    std::uint64_t aWandererH = 0xD22934C37E3EE9B7ULL;
+    std::uint64_t aWandererI = 0x648E293C4DCD6ED1ULL;
+    std::uint64_t aWandererJ = 0xA31C40A884CAD927ULL;
+    std::uint64_t aWandererK = 0x183169CC43C8BCE3ULL;
+    Soccer3::SeedPrelude(pPassword, pPasswordByteLength, pNonce, ARX_STATE_VARS);
+}
+
 template <typename T> std::string ToString(T **pList, std::size_t pCount) {
     if (pList == nullptr) {
         return "";
@@ -61,6 +78,7 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
 - (void)test_PreludeA {
     
     std::uint8_t aScratch[S_BLOCK];
+    std::uint8_t aPreludeOutput[S_BLOCK];
     
     for (std::size_t aTrial=0; aTrial<16; aTrial++) {
         
@@ -70,7 +88,8 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
         aPassword[0] = Random::GetByte();
         
         Soccer3::Zero();
-        Soccer3::SeedPrelude_Regular_A(aPassword, 1, aNonce);
+        RunPrelude(aPassword, sizeof(aPassword), aNonce);
+        std::memcpy(aPreludeOutput, Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
         
         std::uint8_t aWrapBytes[9];
         aWrapBytes[0] = aPassword[0];
@@ -93,7 +112,10 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
             }
         }
         
-        if (std::memcmp(Soccer3Internal::SOCCER_SCRATCH_WORKER_A, aScratch, S_BLOCK) != 0) {
+        // A full block of password bytes supplies the expected starter input verbatim.
+        Soccer3::Zero();
+        RunPrelude(aScratch, sizeof(aScratch), aNonce);
+        if (std::memcmp(aPreludeOutput, Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK) != 0) {
             XCTFail("test_PreludeA_weak: failed unroll step.");
             return;
         }
@@ -122,22 +144,8 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
         
         std::uint64_t aNonce = Random::Get64();
         
-        std::uint64_t aIngress = 0xE025CAEA83AB99CFULL;
-        std::uint64_t aCarry = 0x6530BC4A53A443B8ULL;
-        std::uint64_t aWandererA = 0x4E06885276D20E3DULL;
-        std::uint64_t aWandererB = 0xEBF1E1AB6DF26920ULL;
-        std::uint64_t aWandererC = 0x99478E05E833FBB1ULL;
-        std::uint64_t aWandererD = 0x73A9F7B5B01778B2ULL;
-        std::uint64_t aWandererE = 0xB9AB363EA936D1EDULL;
-        std::uint64_t aWandererF = 0x847430D62AD62F79ULL;
-        std::uint64_t aWandererG = 0x0D6FE89E3169B0E1ULL;
-        std::uint64_t aWandererH = 0xD22934C37E3EE9B7ULL;
-        std::uint64_t aWandererI = 0x648E293C4DCD6ED1ULL;
-        std::uint64_t aWandererJ = 0xA31C40A884CAD927ULL;
-        std::uint64_t aWandererK = 0x183169CC43C8BCE3ULL;
         Soccer3::Zero();
-        memcpy(Soccer3::SOCCER_SCRATCH_WORKER_A, aZero, S_BLOCK);
-        Soccer3::SeedPrelude_Regular_B(aNonce, ARX_STATE_VARS);
+        RunPrelude(aZero, sizeof(aZero), aNonce);
         memcpy(aWriteA, Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
         
         
@@ -151,22 +159,8 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
             return;
         }
         
-        aIngress = 0xE025CAEA83AB99CFULL;
-        aCarry = 0x6530BC4A53A443B8ULL;
-        aWandererA = 0x4E06885276D20E3DULL;
-        aWandererB = 0xEBF1E1AB6DF26920ULL;
-        aWandererC = 0x99478E05E833FBB1ULL;
-        aWandererD = 0x73A9F7B5B01778B2ULL;
-        aWandererE = 0xB9AB363EA936D1EDULL;
-        aWandererF = 0x847430D62AD62F79ULL;
-        aWandererG = 0x0D6FE89E3169B0E1ULL;
-        aWandererH = 0xD22934C37E3EE9B7ULL;
-        aWandererI = 0x648E293C4DCD6ED1ULL;
-        aWandererJ = 0xA31C40A884CAD927ULL;
-        aWandererK = 0x183169CC43C8BCE3ULL;
         Soccer3::Zero();
-        memcpy(Soccer3::SOCCER_SCRATCH_WORKER_A, aZero, S_BLOCK);
-        Soccer3::SeedPrelude_Regular_B(aNonce, ARX_STATE_VARS);
+        RunPrelude(aZero, sizeof(aZero), aNonce);
         memcpy(aWriteB, Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
         if (std::memcmp(Soccer3::SOCCER_PRELUDE_RAND, aZero, S_BLOCK) == 0) {
             XCTFail("test_PreludeB: expected random not to be 0 (b).");
@@ -179,22 +173,8 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
         }
         
         
-        aIngress = 0xE025CAEA83AB99CFULL;
-        aCarry = 0x6530BC4A53A443B8ULL;
-        aWandererA = 0x4E06885276D20E3DULL;
-        aWandererB = 0xEBF1E1AB6DF26920ULL;
-        aWandererC = 0x99478E05E833FBB1ULL;
-        aWandererD = 0x73A9F7B5B01778B2ULL;
-        aWandererE = 0xB9AB363EA936D1EDULL;
-        aWandererF = 0x847430D62AD62F79ULL;
-        aWandererG = 0x0D6FE89E3169B0E1ULL;
-        aWandererH = 0xD22934C37E3EE9B7ULL;
-        aWandererI = 0x648E293C4DCD6ED1ULL;
-        aWandererJ = 0xA31C40A884CAD927ULL;
-        aWandererK = 0x183169CC43C8BCE3ULL;
         Soccer3::Zero();
-        memcpy(Soccer3::SOCCER_SCRATCH_WORKER_A, aEntropy, S_BLOCK);
-        Soccer3::SeedPrelude_Regular_B(aNonce, ARX_STATE_VARS);
+        RunPrelude(aEntropy, sizeof(aEntropy), aNonce);
         memcpy(aWriteC, Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
         if (std::memcmp(Soccer3::SOCCER_PRELUDE_RAND, aZero, S_BLOCK) == 0) {
             XCTFail("test_PreludeB: expected random not to be 0 (c).");
@@ -207,22 +187,8 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
         }
         
         
-        aIngress = 0xE025CAEA83AB99CFULL;
-        aCarry = 0x6530BC4A53A443B8ULL;
-        aWandererA = 0x4E06885276D20E3DULL;
-        aWandererB = 0xEBF1E1AB6DF26920ULL;
-        aWandererC = 0x99478E05E833FBB1ULL;
-        aWandererD = 0x73A9F7B5B01778B2ULL;
-        aWandererE = 0xB9AB363EA936D1EDULL;
-        aWandererF = 0x847430D62AD62F79ULL;
-        aWandererG = 0x0D6FE89E3169B0E1ULL;
-        aWandererH = 0xD22934C37E3EE9B7ULL;
-        aWandererI = 0x648E293C4DCD6ED1ULL;
-        aWandererJ = 0xA31C40A884CAD927ULL;
-        aWandererK = 0x183169CC43C8BCE3ULL;
         Soccer3::Zero();
-        memcpy(Soccer3::SOCCER_SCRATCH_WORKER_A, aEntropy, S_BLOCK);
-        Soccer3::SeedPrelude_Regular_B(aNonce, ARX_STATE_VARS);
+        RunPrelude(aEntropy, sizeof(aEntropy), aNonce);
         memcpy(aWriteD, Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
         if (std::memcmp(Soccer3::SOCCER_PRELUDE_RAND, aZero, S_BLOCK) == 0) {
             XCTFail("test_PreludeB: expected random not to be 0 (d).");
@@ -292,8 +258,8 @@ std::string ToString(const std::uint8_t *pList, std::size_t pCount) {
         
         Soccer3::Zero();
         
-        WorkSpaceTools::FillBytes(Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
-        Soccer3::SeedPrelude_Regular_C();
+        std::uint8_t aPassword = Random::GetByte();
+        RunPrelude(&aPassword, sizeof(aPassword), Random::Get64());
         
         aHashesMaterials.insert(ToString(Soccer3::mMaterials, 16));
         aHashesExpanders.insert(ToString(Soccer3::mExpanders, SOCCER_EXPANDER_COUNT));

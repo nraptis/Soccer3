@@ -1,0 +1,422 @@
+{
+  "encrypt": {
+    "generic_median_us": 163.54149999999998,
+    "specialized_median_us": 163.188,
+    "median_paired_ratio": 0.9975595,
+    "median_time_saving_percent": -0.24464706115274737,
+    "min_pair_time_saving_percent": -0.7521145350038116,
+    "max_pair_time_saving_percent": 0.276234829522215,
+    "pairs": [
+      {
+        "rows": [
+          0,
+          2
+        ],
+        "generic_us": 164.5,
+        "specialized_us": 163.084,
+        "paired_speed_ratio": 1.00159,
+        "time_saving_percent": 0.15874759132978866
+      },
+      {
+        "rows": [
+          0,
+          3
+        ],
+        "generic_us": 163.333,
+        "specialized_us": 162.125,
+        "paired_speed_ratio": 1.00212,
+        "time_saving_percent": 0.21155151079710333
+      },
+      {
+        "rows": [
+          0,
+          4
+        ],
+        "generic_us": 164.125,
+        "specialized_us": 162.209,
+        "paired_speed_ratio": 1.00263,
+        "time_saving_percent": 0.2623101243728887
+      },
+      {
+        "rows": [
+          0,
+          5
+        ],
+        "generic_us": 164.792,
+        "specialized_us": 162.125,
+        "paired_speed_ratio": 1.00277,
+        "time_saving_percent": 0.276234829522215
+      },
+      {
+        "rows": [
+          0,
+          6
+        ],
+        "generic_us": 163.542,
+        "specialized_us": 164.5,
+        "paired_speed_ratio": 1.0,
+        "time_saving_percent": 0.0
+      },
+      {
+        "rows": [
+          1,
+          3
+        ],
+        "generic_us": 163.541,
+        "specialized_us": 163.791,
+        "paired_speed_ratio": 0.997114,
+        "time_saving_percent": -0.28943531030554137
+      },
+      {
+        "rows": [
+          1,
+          4
+        ],
+        "generic_us": 163.792,
+        "specialized_us": 165.375,
+        "paired_speed_ratio": 0.992535,
+        "time_saving_percent": -0.7521145350038116
+      },
+      {
+        "rows": [
+          1,
+          5
+        ],
+        "generic_us": 164.125,
+        "specialized_us": 163.292,
+        "paired_speed_ratio": 0.997377,
+        "time_saving_percent": -0.2629898223039051
+      },
+      {
+        "rows": [
+          1,
+          6
+        ],
+        "generic_us": 162.375,
+        "specialized_us": 162.917,
+        "paired_speed_ratio": 0.996557,
+        "time_saving_percent": -0.34548952041879577
+      },
+      {
+        "rows": [
+          1,
+          7
+        ],
+        "generic_us": 163.208,
+        "specialized_us": 163.0,
+        "paired_speed_ratio": 0.999735,
+        "time_saving_percent": -0.02650702436144403
+      },
+      {
+        "rows": [
+          2,
+          4
+        ],
+        "generic_us": 163.792,
+        "specialized_us": 163.292,
+        "paired_speed_ratio": 0.997647,
+        "time_saving_percent": -0.235854966736726
+      },
+      {
+        "rows": [
+          2,
+          5
+        ],
+        "generic_us": 162.75,
+        "specialized_us": 162.583,
+        "paired_speed_ratio": 0.9975,
+        "time_saving_percent": -0.25062656641603454
+      },
+      {
+        "rows": [
+          2,
+          6
+        ],
+        "generic_us": 164.583,
+        "specialized_us": 164.458,
+        "paired_speed_ratio": 0.996539,
+        "time_saving_percent": -0.3473020122644499
+      },
+      {
+        "rows": [
+          2,
+          7
+        ],
+        "generic_us": 162.0,
+        "specialized_us": 162.625,
+        "paired_speed_ratio": 0.997425,
+        "time_saving_percent": -0.258164774293812
+      },
+      {
+        "rows": [
+          3,
+          5
+        ],
+        "generic_us": 162.583,
+        "specialized_us": 162.917,
+        "paired_speed_ratio": 0.997115,
+        "time_saving_percent": -0.28933473069807647
+      },
+      {
+        "rows": [
+          3,
+          6
+        ],
+        "generic_us": 164.583,
+        "specialized_us": 165.167,
+        "paired_speed_ratio": 0.996017,
+        "time_saving_percent": -0.39989277291452296
+      },
+      {
+        "rows": [
+          3,
+          7
+        ],
+        "generic_us": 163.208,
+        "specialized_us": 164.416,
+        "paired_speed_ratio": 0.998948,
+        "time_saving_percent": -0.10531078694786533
+      },
+      {
+        "rows": [
+          4,
+          6
+        ],
+        "generic_us": 162.667,
+        "specialized_us": 163.708,
+        "paired_speed_ratio": 0.997619,
+        "time_saving_percent": -0.2386682691488451
+      },
+      {
+        "rows": [
+          4,
+          7
+        ],
+        "generic_us": 163.041,
+        "specialized_us": 164.5,
+        "paired_speed_ratio": 0.998939,
+        "time_saving_percent": -0.10621269166586345
+      },
+      {
+        "rows": [
+          5,
+          7
+        ],
+        "generic_us": 163.667,
+        "specialized_us": 162.5,
+        "paired_speed_ratio": 0.996803,
+        "time_saving_percent": -0.3207253589726289
+      }
+    ]
+  },
+  "decrypt": {
+    "generic_median_us": 163.22899999999998,
+    "specialized_median_us": 163.7505,
+    "median_paired_ratio": 0.9973565,
+    "median_time_saving_percent": -0.26505066142348266,
+    "min_pair_time_saving_percent": -1.0159170780539961,
+    "max_pair_time_saving_percent": 0.39046936010836975,
+    "pairs": [
+      {
+        "rows": [
+          0,
+          2
+        ],
+        "generic_us": 163.5,
+        "specialized_us": 163.125,
+        "paired_speed_ratio": 1.0,
+        "time_saving_percent": 0.0
+      },
+      {
+        "rows": [
+          0,
+          3
+        ],
+        "generic_us": 162.875,
+        "specialized_us": 162.875,
+        "paired_speed_ratio": 1.00026,
+        "time_saving_percent": 0.025993241757138463
+      },
+      {
+        "rows": [
+          0,
+          4
+        ],
+        "generic_us": 162.917,
+        "specialized_us": 162.708,
+        "paired_speed_ratio": 0.999735,
+        "time_saving_percent": -0.02650702436144403
+      },
+      {
+        "rows": [
+          0,
+          5
+        ],
+        "generic_us": 163.292,
+        "specialized_us": 164.416,
+        "paired_speed_ratio": 0.999212,
+        "time_saving_percent": -0.07886214336898512
+      },
+      {
+        "rows": [
+          0,
+          6
+        ],
+        "generic_us": 165.875,
+        "specialized_us": 166.125,
+        "paired_speed_ratio": 0.997688,
+        "time_saving_percent": -0.2317357731074221
+      },
+      {
+        "rows": [
+          1,
+          3
+        ],
+        "generic_us": 163.166,
+        "specialized_us": 162.833,
+        "paired_speed_ratio": 1.00392,
+        "time_saving_percent": 0.39046936010836975
+      },
+      {
+        "rows": [
+          1,
+          4
+        ],
+        "generic_us": 163.292,
+        "specialized_us": 163.708,
+        "paired_speed_ratio": 0.997115,
+        "time_saving_percent": -0.28933473069807647
+      },
+      {
+        "rows": [
+          1,
+          5
+        ],
+        "generic_us": 164.625,
+        "specialized_us": 165.0,
+        "paired_speed_ratio": 0.997618,
+        "time_saving_percent": -0.2387687471557154
+      },
+      {
+        "rows": [
+          1,
+          6
+        ],
+        "generic_us": 162.833,
+        "specialized_us": 163.709,
+        "paired_speed_ratio": 0.996857,
+        "time_saving_percent": -0.315290959485659
+      },
+      {
+        "rows": [
+          1,
+          7
+        ],
+        "generic_us": 162.75,
+        "specialized_us": 163.792,
+        "paired_speed_ratio": 0.997353,
+        "time_saving_percent": -0.26540252047169144
+      },
+      {
+        "rows": [
+          2,
+          4
+        ],
+        "generic_us": 162.584,
+        "specialized_us": 163.833,
+        "paired_speed_ratio": 0.993281,
+        "time_saving_percent": -0.6764450341846917
+      },
+      {
+        "rows": [
+          2,
+          5
+        ],
+        "generic_us": 162.917,
+        "specialized_us": 163.417,
+        "paired_speed_ratio": 0.99535,
+        "time_saving_percent": -0.46717235143416413
+      },
+      {
+        "rows": [
+          2,
+          6
+        ],
+        "generic_us": 164.292,
+        "specialized_us": 165.417,
+        "paired_speed_ratio": 0.993001,
+        "time_saving_percent": -0.7048331270562702
+      },
+      {
+        "rows": [
+          2,
+          7
+        ],
+        "generic_us": 162.291,
+        "specialized_us": 164.875,
+        "paired_speed_ratio": 0.989943,
+        "time_saving_percent": -1.0159170780539961
+      },
+      {
+        "rows": [
+          3,
+          5
+        ],
+        "generic_us": 164.708,
+        "specialized_us": 164.417,
+        "paired_speed_ratio": 0.997639,
+        "time_saving_percent": -0.23665875131184677
+      },
+      {
+        "rows": [
+          3,
+          6
+        ],
+        "generic_us": 162.583,
+        "specialized_us": 163.667,
+        "paired_speed_ratio": 0.997119,
+        "time_saving_percent": -0.2889324142855587
+      },
+      {
+        "rows": [
+          3,
+          7
+        ],
+        "generic_us": 164.041,
+        "specialized_us": 165.083,
+        "paired_speed_ratio": 0.997119,
+        "time_saving_percent": -0.2889324142855587
+      },
+      {
+        "rows": [
+          4,
+          6
+        ],
+        "generic_us": 163.791,
+        "specialized_us": 164.667,
+        "paired_speed_ratio": 0.996594,
+        "time_saving_percent": -0.34176404834866947
+      },
+      {
+        "rows": [
+          4,
+          7
+        ],
+        "generic_us": 162.917,
+        "specialized_us": 162.625,
+        "paired_speed_ratio": 0.997898,
+        "time_saving_percent": -0.21064277110487417
+      },
+      {
+        "rows": [
+          5,
+          7
+        ],
+        "generic_us": 163.334,
+        "specialized_us": 163.541,
+        "paired_speed_ratio": 0.99736,
+        "time_saving_percent": -0.26469880484478736
+      }
+    ]
+  }
+}

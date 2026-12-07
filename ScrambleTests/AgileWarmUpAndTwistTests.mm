@@ -21,7 +21,7 @@
 
 @implementation AgileWarmUpAndTwistTests
 
-void FakeTwistRound(std::size_t pBlockIndex, EncryptionStrength pStrength) {
+void FakeTwistRound(std::size_t pBlockIndex, EncryptionStrength pStrength, std::size_t pRoundIndex) {
     
     std::size_t aComplexity = 8;
     if (pStrength == EncryptionStrength::kWeak) {
@@ -41,7 +41,7 @@ void FakeTwistRound(std::size_t pBlockIndex, EncryptionStrength pStrength) {
     
     WorkSpaceTools::FillBytes(Soccer3::mRandom, S_BLOCK);
     
-    Soccer3::Shuffle_CROWSCIMASSORMATEX();
+    Soccer3::Shuffle_Round(pRoundIndex);
 }
 
 bool VerifyPreTwist(std::size_t pBlockIndex, EncryptionStrength pStrength, bool pIsEarlyRound) {
@@ -332,65 +332,60 @@ bool VerifyPreTwist(std::size_t pBlockIndex, EncryptionStrength pStrength, bool 
             }
             
             
-            Soccer3::Shuffle_CROWSCIMASSORMATEX();
+            Soccer3::Shuffle_Round(0);
             
             Soccer3::BuildCrossPool_WarmUp1(aComplexity, aWarmUpSeedByteIndex);
-            Soccer3::Shuffle_CROPER(Soccer3::mCrossPoolCount[0]);
-            Soccer3::ArrangeCrossPool(aComplexity);
+            Soccer3::ShuffleAndArrangeCross(aComplexity);
             
             if (!VerifyPreTwist(aWarmUpSeedBlockIndex + 1U, aStrength, true)) {
                 XCTFail("WarmUpAndTwist: failed pre-twist validation (warm up round 1)");
                 return;
             }
-            FakeTwistRound(aWarmUpSeedBlockIndex + 1U, aStrength);
+            FakeTwistRound(aWarmUpSeedBlockIndex + 1U, aStrength, 1);
             
             
             Soccer3::BuildCrossPool_WarmUp2(aComplexity,
                                             aWarmUpSeedByteIndex,
                                             aWarmUp1ByteIndex);
-            Soccer3::Shuffle_CROPER(Soccer3::mCrossPoolCount[0]);
-            Soccer3::ArrangeCrossPool(aComplexity);
+            Soccer3::ShuffleAndArrangeCross(aComplexity);
             if (!VerifyPreTwist(aWarmUpSeedBlockIndex + 2U, aStrength, true)) {
                 XCTFail("WarmUpAndTwist: failed pre-twist validation (warm up round 2)");
                 return;
             }
-            FakeTwistRound(aWarmUpSeedBlockIndex + 2U, aStrength);
+            FakeTwistRound(aWarmUpSeedBlockIndex + 2U, aStrength, 2);
             
             Soccer3::BuildCrossPool_WarmUp2(aComplexity,
                                             aWarmUp1ByteIndex,
                                             aWarmUp2ByteIndex);
-            Soccer3::Shuffle_CROPER(Soccer3::mCrossPoolCount[0]);
-            Soccer3::ArrangeCrossPool(aComplexity);
+            Soccer3::ShuffleAndArrangeCross(aComplexity);
             if (!VerifyPreTwist(aWarmUpSeedBlockIndex + 3U, aStrength, true)) {
                 XCTFail("WarmUpAndTwist: failed pre-twist validation (warm up round 3)");
                 return;
             }
-            FakeTwistRound(aWarmUpSeedBlockIndex + 3U, aStrength);
+            FakeTwistRound(aWarmUpSeedBlockIndex + 3U, aStrength, 3);
             
             Soccer3::BuildCrossPool_WarmUp4(aComplexity,
                                             aWarmUpSeedByteIndex,
                                             aWarmUp1ByteIndex,
                                             aWarmUp2ByteIndex);
-            Soccer3::Shuffle_CROPER(Soccer3::mCrossPoolCount[0]);
-            Soccer3::ArrangeCrossPool(aComplexity);
+            Soccer3::ShuffleAndArrangeCross(aComplexity);
             if (!VerifyPreTwist(aWarmUpSeedBlockIndex + 4U, aStrength, true)) {
                 XCTFail("WarmUpAndTwist: failed pre-twist validation (warm up round 4)");
                 return;
             }
-            FakeTwistRound(aWarmUpSeedBlockIndex + 4U, aStrength);
+            FakeTwistRound(aWarmUpSeedBlockIndex + 4U, aStrength, 4);
             
             Soccer3::BuildCrossPool_Regular(aComplexity,
                                             aWarmUpSeedByteIndex,
                                             aWarmUp1ByteIndex,
                                             aWarmUp2ByteIndex,
                                             aWarmUp3ByteIndex);
-            Soccer3::Shuffle_CROPER(Soccer3::mCrossPoolCount[0]);
-            Soccer3::ArrangeCrossPool(aComplexity);
+            Soccer3::ShuffleAndArrangeCross(aComplexity);
             if (!VerifyPreTwist(aWarmUpSeedBlockIndex + 5U, aStrength, true)) {
                 XCTFail("WarmUpAndTwist: failed pre-twist validation (warm up round 5)");
                 return;
             }
-            FakeTwistRound(aWarmUpSeedBlockIndex + 5U, aStrength);
+            FakeTwistRound(aWarmUpSeedBlockIndex + 5U, aStrength, 5);
             
             for (std::size_t aRoundIndex=0U; aRoundIndex<BLOCK_COUNT; aRoundIndex++) {
                 const std::size_t aFourRoundsBackBlockIndex = (aRoundIndex + BLOCK_COUNT - 5U) % BLOCK_COUNT;
@@ -402,13 +397,12 @@ bool VerifyPreTwist(std::size_t pBlockIndex, EncryptionStrength pStrength, bool 
                                                 aThreeRoundsBackBlockIndex * S_BLOCK,
                                                 aTwoRoundsBackBlockIndex * S_BLOCK,
                                                 aOneRoundBackBlockIndex * S_BLOCK);
-                Soccer3::Shuffle_CROPER(Soccer3::mCrossPoolCount[0]);
-                Soccer3::ArrangeCrossPool(aComplexity);
+                Soccer3::ShuffleAndArrangeCross(aComplexity);
                 if (!VerifyPreTwist(aRoundIndex, aStrength, false)) {
                     XCTFail("WarmUpAndTwist: failed pre-twist validation (warm up round 5)");
                     return;
                 }
-                FakeTwistRound(aRoundIndex, aStrength);
+                FakeTwistRound(aRoundIndex, aStrength, aRoundIndex + 6U);
             }
         }
     }

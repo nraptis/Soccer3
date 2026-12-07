@@ -1,0 +1,2 @@
+512 bytes: calls completed=yes; encrypted differences=0; decrypted differences=0; original differences=0; in-place seal=matches, restore=matches
+1048576 bytes: calls completed=yes; encrypted differences=0; decrypted differences=0; original differences=0; in-place seal=matches, restore=matches

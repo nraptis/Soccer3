@@ -1,0 +1,149 @@
+2026-11-24 16:28:17.604053-0500 Scramble[28645:339192] [Connection] Unable to get synchronousRemoteObjectProxy, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.604221-0500 Scramble[28645:339192] [Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.604393-0500 Scramble[28645:339190] [Connection] Unable to get synchronousRemoteObjectProxy, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.604417-0500 Scramble[28645:339190] [Connection] Unable to re-register with Process Instance Registry, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.604836-0500 Scramble[28645:339189] [Connection] Unable to get synchronousRemoteObjectProxy, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.604884-0500 Scramble[28645:339189] [Connection] Unable to re-register with Process Instance Registry, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.605275-0500 Scramble[28645:339189] [Connection] Will NOT re-try to establish the connection
+2026-11-24 16:28:17.605300-0500 Scramble[28645:339192] [Connection] Unable to get synchronousRemoteObjectProxy, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.605316-0500 Scramble[28645:339192] [Connection] Unable to re-register with Process Instance Registry, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection to service named com.apple.linkd.autoShortcut}
+2026-11-24 16:28:17.616033-0500 Scramble[28645:339133] ApplePersistenceIgnoreState: Existing state will not be touched. New state will be written to /var/folders/cb/fj0k5lx965v2xdfhv0t9vl4h0000gn/T/com.star.road.scramble.Scramble.savedState
+Skipping App Delegate Test Code, On Test Target
+Test Suite 'Selected tests' started at 2026-11-24 16:28:17.716.
+Test Suite 'StatisticalTests.xctest' started at 2026-11-24 16:28:17.716.
+Test Suite 'ParitySniffTestWeak' started at 2026-11-24 16:28:17.716.
+Test Case '-[ParitySniffTestWeak testParitySniff]' started.
+PARITY | Weak/light |      0.0s | START: encryption=Weak (shared Common setting), campaign_seed=0x7833410eee6aef09
+PARITY | Weak/light |      0.0s | CONFIG: trials=2 plaintext_bits=16 input_parity_checks=16 whole-block_masks=255 train=512 screen=1024 confirm=4096
+PARITY | Weak/light |      0.0s | SEARCH: probes=1 changed_bits/input/probe=8 extra_cipher_bits=128 pairs/input=32 random_XORs=256 sparse_width<=2
+PARITY | Weak/light |      0.0s | STATISTICS: family_alpha=1e-06 hypotheses=40872 (all three profiles, targets, stages and controls); screen cutoff=60.9227%
+PARITY | Weak/light |      0.0s | Protocol: training selects feature/polarity; screen/confirmation never retrain or flip it. Screen flags remain alerts even if not repeated.
+PARITY | Weak/light |      0.0s | POSITIVE CONTROL: known affine byte/bit permutation; real parity recovery should be 100%
+PARITY | Weak/light |      0.0s | discovery probe=1/1 input=4/8 byte.bit=348.3 changed_cipher_bits=1/4096
+PARITY | Weak/light |      0.0s | discovery probe=1/1 input=8/8 byte.bit=70.7 changed_cipher_bits=1/4096
+PARITY | Weak/light |      0.0s | discovery complete: queries=9 sampled_cipher_bits=16 XOR_candidates=391 targets=267
+PARITY | Weak/light |      0.0s | training: collecting 512 samples; models are not graded on these samples
+PARITY | Weak/light |      0.0s | training samples: 512/512 (100.0%)
+PARITY | Weak/light |      0.0s | training search: 391 candidates; global-row targets search only global-row XOR features
+PARITY | Weak/light |      0.0s | training candidate search: 391/391 (100.0%)
+PARITY | Weak/light |      0.0s | models frozen: 267 predictors; no oracle, password, labels or RNG are used by prediction
+PARITY | Weak/light |      0.0s | screen: 256 fresh samples; corrected chance cutoff > 71.8454%
+PARITY | Weak/light |      0.0s | screen: 256/256 (100.0%)
+PARITY | Weak/light |      0.0s | CONTROL screen SUMMARY: targets=267 flags=267 random-label-flags=0 best=100.0000% null-best=57.8125% cutoff=71.8454%
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(348.0) <- ciphertext XOR(311.3) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(348.1) <- ciphertext XOR(311.4) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(348.2) <- ciphertext XOR(311.5) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(348.3) <- ciphertext XOR(311.6) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(227.4) <- ciphertext XOR(190.7) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(93.5) <- ciphertext XOR(56.0) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL screen: 261 more target details omitted; kPrintAllFindings prints every target
+PARITY | Weak/light |      0.0s | confirmation: 256 fresh samples; corrected chance cutoff > 71.8454%
+PARITY | Weak/light |      0.0s | confirmation: 256/256 (100.0%)
+PARITY | Weak/light |      0.0s | CONTROL confirmation SUMMARY: targets=267 flags=267 random-label-flags=0 best=100.0000% null-best=58.5938% cutoff=71.8454%
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(348.0) <- ciphertext XOR(311.3) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(348.1) <- ciphertext XOR(311.4) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(348.2) <- ciphertext XOR(311.5) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(348.3) <- ciphertext XOR(311.6) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(227.4) <- ciphertext XOR(190.7) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(93.5) <- ciphertext XOR(56.0) xor 0 | 256/256 (100.0000%) adjusted_bound<=1.05e-51
+PARITY | Weak/light |      0.0s | CONTROL confirmation: 261 more target details omitted; kPrintAllFindings prints every target
+PARITY | Weak/light |      0.0s | POSITIVE CONTROL PASSED: 267 confirmed affine relations; random-label control clean
+PARITY | Weak/light |      0.0s | BIASED CONTROL: C0=P0 XOR (P1 AND P2); target 0 should predict at approximately 75%, not 100%
+PARITY | Weak/light |      0.0s | discovery probe=1/1 input=4/8 byte.bit=302.3 changed_cipher_bits=1/4096
+PARITY | Weak/light |      0.0s | discovery probe=1/1 input=8/8 byte.bit=180.7 changed_cipher_bits=1/4096
+PARITY | Weak/light |      0.0s | discovery complete: queries=9 sampled_cipher_bits=8 XOR_candidates=291 targets=267
+PARITY | Weak/light |      0.0s | training: collecting 512 samples; models are not graded on these samples
+PARITY | Weak/light |      0.0s | training samples: 512/512 (100.0%)
+PARITY | Weak/light |      0.0s | training search: 291 candidates; global-row targets search only global-row XOR features
+PARITY | Weak/light |      0.0s | training candidate search: 291/291 (100.0%)
+PARITY | Weak/light |      0.0s | models frozen: 267 predictors; no oracle, password, labels or RNG are used by prediction
+PARITY | Weak/light |      0.0s | screen: 2048 fresh samples; corrected chance cutoff > 57.7235%
+PARITY | Weak/light |      0.0s | screen: 2048/2048 (100.0%)
+PARITY | Weak/light |      0.0s | CONTROL screen SUMMARY: targets=267 flags=267 random-label-flags=0 best=100.0000% null-best=53.4180% cutoff=57.7235%
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(302.1) <- ciphertext XOR(302.1) xor 0 | 2048/2048 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(302.2) <- ciphertext XOR(302.2) xor 0 | 2048/2048 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(302.3) <- ciphertext XOR(302.3) xor 0 | 2048/2048 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(168.4) <- ciphertext XOR(168.4) xor 0 | 2048/2048 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(455.5) <- ciphertext XOR(455.5) xor 0 | 2048/2048 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL screen FLAG: plaintext XOR(323.6) <- ciphertext XOR(323.6) xor 0 | 2048/2048 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL screen: 261 more target details omitted; kPrintAllFindings prints every target
+PARITY | Weak/light |      0.0s | confirmation: 4096 fresh samples; corrected chance cutoff > 55.4613%
+PARITY | Weak/light |      0.0s | confirmation: 4096/4096 (100.0%)
+PARITY | Weak/light |      0.0s | CONTROL confirmation SUMMARY: targets=267 flags=267 random-label-flags=0 best=100.0000% null-best=51.9531% cutoff=55.4613%
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(302.1) <- ciphertext XOR(302.1) xor 0 | 4096/4096 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(302.2) <- ciphertext XOR(302.2) xor 0 | 4096/4096 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(302.3) <- ciphertext XOR(302.3) xor 0 | 4096/4096 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(168.4) <- ciphertext XOR(168.4) xor 0 | 4096/4096 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(455.5) <- ciphertext XOR(455.5) xor 0 | 4096/4096 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL confirmation FLAG: plaintext XOR(323.6) <- ciphertext XOR(323.6) xor 0 | 4096/4096 (100.0000%) adjusted_bound<=2.23e-308
+PARITY | Weak/light |      0.0s | CONTROL confirmation: 261 more target details omitted; kPrintAllFindings prints every target
+PARITY | Weak/light |      0.0s | BIASED CONTROL PASSED: target 0 screen=74.7559% confirmation=74.6582%; random-label control clean
+PARITY | Weak/light |      0.0s | TRIAL 1/2: encryption=Weak background=fixed outside selected bits fixture_seed=0x36e50355ba04e8a3 nonce=0x572b3063ea235152
+PARITY | Weak/light |      0.0s | plaintext bit coordinates: 637410.0 637410.1 637410.2 637410.3 637410.4 637410.5 637410.6 637410.7 790243.0 51151.1 760664.2 441586.3 219214.4 71541.5 318012.6 336579.7 
+PARITY | Weak/light |      0.0s | seeding: starting fresh full-size encryption plan
+PARITY | Weak/light |      2.0s | seeding: still working
+PARITY | Weak/light |      3.5s | seeding complete: ack=0x9ae10de8; checking one round trip
+PARITY | Weak/light |      3.5s | discovery probe=1/1 input=4/16 byte.bit=637410.3 changed_cipher_bits=4197586/8388608
+PARITY | Weak/light |      3.5s | discovery probe=1/1 input=8/16 byte.bit=637410.7 changed_cipher_bits=4197878/8388608
+PARITY | Weak/light |      3.5s | discovery probe=1/1 input=12/16 byte.bit=441586.3 changed_cipher_bits=4195605/8388608
+PARITY | Weak/light |      3.5s | discovery probe=1/1 input=16/16 byte.bit=336579.7 changed_cipher_bits=4192700/8388608
+PARITY | Weak/light |      3.5s | discovery complete: queries=17 sampled_cipher_bits=272 XOR_candidates=1294 targets=287
+PARITY | Weak/light |      3.5s | training: collecting 512 samples; models are not graded on these samples
+PARITY | Weak/light |      3.5s | training samples: 1/512 (0.2%)
+PARITY | Weak/light |      4.5s | training samples: 512/512 (100.0%)
+PARITY | Weak/light |      4.5s | training search: 1294 candidates; global-row targets search only global-row XOR features
+PARITY | Weak/light |      4.5s | training candidate search: 1294/1294 (100.0%)
+PARITY | Weak/light |      4.5s | models frozen: 287 predictors; no oracle, password, labels or RNG are used by prediction
+PARITY | Weak/light |      4.5s | screen: 1024 fresh samples; corrected chance cutoff > 60.9227%
+PARITY | Weak/light |      5.6s | screen: 576/1024 (56.2%)
+PARITY | Weak/light |      6.5s | screen: 1024/1024 (100.0%)
+PARITY | Weak/light |      6.5s | screen SUMMARY: targets=287 flags=0 random-label-flags=0 best=54.8828% null-best=54.1016% cutoff=60.9227%
+PARITY | Weak/light |      6.5s | screen top: whole-block plaintext row-mask=0xa <- whole-block ciphertext row-mask=0xb0 xor 1 | 562/1024 (54.8828%) adjusted_bound<=1
+PARITY | Weak/light |      6.5s | screen top: whole-block plaintext row-mask=0x56 <- whole-block ciphertext row-mask=0x79 xor 0 | 553/1024 (54.0039%) adjusted_bound<=1
+PARITY | Weak/light |      6.5s | screen top: whole-block plaintext row-mask=0x77 <- whole-block ciphertext row-mask=0x2c xor 1 | 551/1024 (53.8086%) adjusted_bound<=1
+PARITY | Weak/light |      6.5s | screen top: whole-block plaintext row-mask=0x49 <- whole-block ciphertext row-mask=0xf3 xor 0 | 549/1024 (53.6133%) adjusted_bound<=1
+PARITY | Weak/light |      6.5s | screen top: whole-block plaintext row-mask=0x36 <- whole-block ciphertext row-mask=0xc xor 0 | 546/1024 (53.3203%) adjusted_bound<=1
+PARITY | Weak/light |      6.5s | screen top: whole-block plaintext row-mask=0xdb <- whole-block ciphertext row-mask=0xcd xor 1 | 546/1024 (53.3203%) adjusted_bound<=1
+PARITY | Weak/light |      6.5s | screen: 281 more target details omitted; kPrintAllFindings prints every target
+PARITY | Weak/light |      6.5s | confirmation skipped: no held-out or random-label flags
+PARITY | Weak/light |      6.5s | TRIAL 1/2 DONE: screen=0 confirmed=0 null-flags=0 time=6.5s | campaign completed=1/2
+PARITY | Weak/light |      6.5s | TRIAL 2/2: encryption=Weak background=fully random fixture_seed=0x000e04f7a259981c nonce=0x0a686959d6c5def7
+PARITY | Weak/light |      6.5s | plaintext bit coordinates: 486730.0 486730.1 486730.2 486730.3 486730.4 486730.5 486730.6 486730.7 907650.0 489680.1 142732.2 621150.3 813347.4 410880.5 683052.6 341524.7 
+PARITY | Weak/light |      6.5s | seeding: starting fresh full-size encryption plan
+PARITY | Weak/light |      8.5s | seeding: still working
+PARITY | Weak/light |      9.9s | seeding complete: ack=0xd3986be4; checking one round trip
+PARITY | Weak/light |      9.9s | discovery probe=1/1 input=4/16 byte.bit=486730.3 changed_cipher_bits=4193000/8388608
+PARITY | Weak/light |      9.9s | discovery probe=1/1 input=8/16 byte.bit=486730.7 changed_cipher_bits=4193562/8388608
+PARITY | Weak/light |      9.9s | discovery probe=1/1 input=12/16 byte.bit=621150.3 changed_cipher_bits=4195692/8388608
+PARITY | Weak/light |      9.9s | discovery probe=1/1 input=16/16 byte.bit=341524.7 changed_cipher_bits=4195375/8388608
+PARITY | Weak/light |      9.9s | discovery complete: queries=17 sampled_cipher_bits=272 XOR_candidates=1290 targets=287
+PARITY | Weak/light |      9.9s | training: collecting 512 samples; models are not graded on these samples
+PARITY | Weak/light |      9.9s | training samples: 1/512 (0.2%)
+PARITY | Weak/light |     11.1s | training samples: 448/512 (87.5%)
+PARITY | Weak/light |     11.2s | training samples: 512/512 (100.0%)
+PARITY | Weak/light |     11.2s | training search: 1290 candidates; global-row targets search only global-row XOR features
+PARITY | Weak/light |     11.2s | training candidate search: 1290/1290 (100.0%)
+PARITY | Weak/light |     11.2s | models frozen: 287 predictors; no oracle, password, labels or RNG are used by prediction
+PARITY | Weak/light |     11.2s | screen: 1024 fresh samples; corrected chance cutoff > 60.9227%
+PARITY | Weak/light |     12.4s | screen: 448/1024 (43.8%)
+PARITY | Weak/light |     13.5s | screen: 896/1024 (87.5%)
+PARITY | Weak/light |     13.8s | screen: 1024/1024 (100.0%)
+PARITY | Weak/light |     13.8s | screen SUMMARY: targets=287 flags=0 random-label-flags=0 best=54.3945% null-best=54.7852% cutoff=60.9227%
+PARITY | Weak/light |     13.8s | screen top: whole-block plaintext row-mask=0xe0 <- whole-block ciphertext row-mask=0xc6 xor 1 | 557/1024 (54.3945%) adjusted_bound<=1
+PARITY | Weak/light |     13.8s | screen top: whole-block plaintext row-mask=0xf4 <- whole-block ciphertext row-mask=0xe5 xor 1 | 554/1024 (54.1016%) adjusted_bound<=1
+PARITY | Weak/light |     13.8s | screen top: whole-block plaintext row-mask=0xc2 <- whole-block ciphertext row-mask=0xaf xor 0 | 543/1024 (53.0273%) adjusted_bound<=1
+PARITY | Weak/light |     13.8s | screen top: whole-block plaintext row-mask=0xd3 <- whole-block ciphertext row-mask=0x10 xor 1 | 541/1024 (52.8320%) adjusted_bound<=1
+PARITY | Weak/light |     13.8s | screen top: whole-block plaintext row-mask=0xab <- whole-block ciphertext row-mask=0x4c xor 1 | 540/1024 (52.7344%) adjusted_bound<=1
+PARITY | Weak/light |     13.8s | screen top: whole-block plaintext row-mask=0x9 <- whole-block ciphertext row-mask=0x8c xor 1 | 539/1024 (52.6367%) adjusted_bound<=1
+PARITY | Weak/light |     13.8s | screen: 281 more target details omitted; kPrintAllFindings prints every target
+PARITY | Weak/light |     13.8s | confirmation skipped: no held-out or random-label flags
+PARITY | Weak/light |     13.8s | TRIAL 2/2 DONE: screen=0 confirmed=0 null-flags=0 time=7.3s | campaign completed=2/2
+PARITY | Weak/light |     13.8s | FINISHED: encryption=Weak trials=2/2 screen_flags=0 confirmed=0 null_flags=0 seed=0x7833410eee6aef09
+PARITY | Weak/light |     13.8s | NO PARITY SIGNAL FOUND IN THIS RUN: bounded sampled-XOR and whole-block-row search; no general security conclusion.
+Test Case '-[ParitySniffTestWeak testParitySniff]' passed (13.817 seconds).
+Test Suite 'ParitySniffTestWeak' passed at 2026-11-24 16:28:31.534.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.817 (13.818) seconds
+Test Suite 'StatisticalTests.xctest' passed at 2026-11-24 16:28:31.534.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.817 (13.818) seconds
+Test Suite 'Selected tests' passed at 2026-11-24 16:28:31.535.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.817 (13.819) seconds

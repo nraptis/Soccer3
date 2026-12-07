@@ -8,8 +8,11 @@
 #ifndef TwistShuffle_hpp
 #define TwistShuffle_hpp
 
+#include "TwistFunctional.hpp"
+
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 class TwistExpander;
 class TwistWorkSpace;
@@ -278,6 +281,51 @@ public:
                     aMask = aRemaining - 1U;
                 }
             }
+        }
+    }
+
+    // SwapShuffle8(list, 4, 12, entropy, 32, 48) makes eight swaps within list[4..11].
+    // Read two consecutive bytes per swap. Each byte modulo the list range length
+    // selects one position. Both ceilings are exclusive. An unpaired final byte is skipped.
+    template <typename T>
+    static void SwapShuffle8(T *pList, std::size_t pListStartIndex, std::size_t pListCeiling,
+                             const std::uint8_t *pEntropy, std::size_t pEntropyStartIndex, std::size_t pEntropyCeiling) {
+        if (pList == nullptr || pEntropy == nullptr ||
+            pListStartIndex >= pListCeiling || pEntropyStartIndex >= pEntropyCeiling) {
+            return;
+        }
+
+        const std::size_t aListLength = pListCeiling - pListStartIndex;
+        for (std::size_t aEntropyIndex = pEntropyStartIndex;
+             pEntropyCeiling - aEntropyIndex >= 2U; aEntropyIndex += 2U) {
+            const std::size_t aFirstListIndex = pListStartIndex + pEntropy[aEntropyIndex] % aListLength;
+            const std::size_t aSecondListIndex = pListStartIndex + pEntropy[aEntropyIndex + 1U] % aListLength;
+            std::swap(pList[aFirstListIndex], pList[aSecondListIndex]);
+        }
+    }
+
+    // SwapShuffle32(list, 4, 12, entropy, 32, 48) makes two swaps within list[4..11].
+    // Read two little-endian 32-bit words per swap, in ascending byte order.
+    // Each word modulo the list range length selects one of the two positions.
+    // Both ceilings are exclusive. A trailing group of fewer than eight bytes is ignored.
+    template <typename T>
+    static void SwapShuffle32(T *pList, std::size_t pListStartIndex, std::size_t pListCeiling,
+                              const std::uint8_t *pEntropy, std::size_t pEntropyStartIndex, std::size_t pEntropyCeiling) {
+        if (pList == nullptr || pEntropy == nullptr ||
+            pListStartIndex >= pListCeiling || pEntropyStartIndex >= pEntropyCeiling) {
+            return;
+        }
+
+        const std::size_t aListLength = pListCeiling - pListStartIndex;
+        constexpr std::size_t aBytesPerSwap = 2U * sizeof(std::uint32_t);
+        for (std::size_t aEntropyIndex = pEntropyStartIndex;
+             pEntropyCeiling - aEntropyIndex >= aBytesPerSwap;
+             aEntropyIndex += aBytesPerSwap) {
+            const std::uint32_t aFirstWord = Load32LE(pEntropy + aEntropyIndex);
+            const std::uint32_t aSecondWord = Load32LE(pEntropy + aEntropyIndex + sizeof(std::uint32_t));
+            const std::size_t aFirstListIndex = pListStartIndex + aFirstWord % aListLength;
+            const std::size_t aSecondListIndex = pListStartIndex + aSecondWord % aListLength;
+            std::swap(pList[aFirstListIndex], pList[aSecondListIndex]);
         }
     }
 

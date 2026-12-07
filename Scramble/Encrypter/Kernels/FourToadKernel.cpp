@@ -24,8 +24,14 @@
 #endif
 
 namespace {
-constexpr std::size_t kWindowBytes = 64U;
-constexpr std::size_t kKeysPerWindow = 16U;
+constexpr std::size_t kWindowBytes = FourToadKernel::kWindowBytes;
+constexpr std::size_t kKeysPerWindow = kWindowBytes / 4U;
+#if SOCCER_FOUR_TOAD_USE_NEON || SOCCER_FOUR_TOAD_USE_SSE2
+constexpr std::size_t kGroupsPerStep = 16U; // One vector of keys for 64 data bytes.
+#else
+constexpr std::size_t kGroupsPerStep = 1U;
+#endif
+static_assert(kWindowBytes == 256U && kKeysPerWindow == 64U);
 constexpr std::size_t kWorkerCount = 4U;
 // Small inputs can finish on the caller before waking the helper threads pays off.
 constexpr std::size_t kParallelBytes = 64U * 1024U;
@@ -35,7 +41,7 @@ constexpr std::size_t kMainlineWindows = FourToadKernel::kBlockBytes / kWindowBy
 
 // Each four-byte group contributes two selected row bits per byte:
 //   [ B3 A3 B2 A2 B1 A1 B0 A0 ]
-// Pack a whole 64-byte window into sixteen such bytes. The row-dependent
+// Pack 64 bytes of a window into sixteen key bytes. The row-dependent
 // shifts are prepared once per stage/quarter, outside this helper's calls.
 #if SOCCER_FOUR_TOAD_USE_NEON
 inline uint8x16_t PackRowsNEON(const std::uint8_t *pSource,
@@ -59,11 +65,13 @@ inline uint8x16_t PackRowsFromLanes(const uint8x16x4_t &pValues,
     const auto aPair = [&](uint8x16_t pValue) {
         const auto a = vshlq_u8(pValue, pShiftA);
         const auto b = vshlq_u8(pValue, pShiftB);
-        return vandq_u8(vsliq_n_u8(a, b, 1), vdupq_n_u8(3U));
+        return vsliq_n_u8(a, b, 1);
     };
-    return vorrq_u8(vorrq_u8(aPair(pValues.val[0]), vshlq_n_u8(aPair(pValues.val[1]), 2)),
-                     vorrq_u8(vshlq_n_u8(aPair(pValues.val[2]), 4),
-                               vshlq_n_u8(aPair(pValues.val[3]), 6)));
+    // Each pair contributes its low two bits. Joining pairs into nibbles,
+    // then nibbles into bytes, discards all unused upper bits.
+    const auto aLow = vsliq_n_u8(aPair(pValues.val[0]), aPair(pValues.val[1]), 2);
+    const auto aHigh = vsliq_n_u8(aPair(pValues.val[2]), aPair(pValues.val[3]), 2);
+    return vsliq_n_u8(aLow, aHigh, 4);
 }
 #elif SOCCER_FOUR_TOAD_USE_SSE2
 inline __m128i PackRowsSSE2(const std::uint8_t *pSource,
@@ -89,11 +97,30 @@ struct StagePlan {
 
     explicit StagePlan(const FourToadKernel::Stage &pStage, std::size_t pWindowCount)
         : mStage(pStage) {
-        for (auto &aRotation : mStage.mWindowRotations) aRotation %= pWindowCount;
+        for (auto &aRotation : mStage.mWindowRotations) {
+            aRotation %= pWindowCount;
+        }
         mProtected = static_cast<std::uint8_t>((1U << pStage.mRowA) | (1U << pStage.mRowB));
         const auto aWritable = static_cast<std::uint8_t>(~mProtected);
         mLowestWritable = static_cast<std::uint8_t>(aWritable & (0U - aWritable));
     }
+
+#if !SOCCER_FOUR_TOAD_USE_NEON && !SOCCER_FOUR_TOAD_USE_SSE2
+    void PackWindow(const std::uint8_t *pSource, std::uint8_t *pDestination) const {
+        for (std::size_t aGroup = 0U; aGroup < kKeysPerWindow; ++aGroup) {
+            unsigned aPacked = 0U;
+            for (unsigned aByte = 0U; aByte < 4U; ++aByte) {
+                const auto aValue = pSource[4U * aGroup + aByte];
+                aPacked |= ((aValue >> mStage.mRowA) & 1U) << (2U * aByte);
+                aPacked |= ((aValue >> mStage.mRowB) & 1U) << (2U * aByte + 1U);
+            }
+            if ((aPacked & mProtected) == mProtected) {
+                aPacked ^= mLowestWritable;
+            }
+            pDestination[aGroup] = static_cast<std::uint8_t>(aPacked & ~mProtected);
+        }
+    }
+#endif
 
     void PackKeys(const std::uint8_t *pInput, std::uint8_t *pKeys,
                   std::size_t pBegin, std::size_t pEnd) const {
@@ -109,9 +136,10 @@ struct StagePlan {
         const auto aMask = _mm_set1_epi8(static_cast<char>(mProtected));
         const auto aLowest = _mm_set1_epi8(static_cast<char>(mLowestWritable));
 #endif
-        for (std::size_t aWindow = pBegin; aWindow < pEnd; ++aWindow) {
-            const auto *aSource = pInput + kWindowBytes * aWindow;
-            auto *aDestination = pKeys + kKeysPerWindow * aWindow;
+#if SOCCER_FOUR_TOAD_USE_NEON || SOCCER_FOUR_TOAD_USE_SSE2
+        for (std::size_t aGroup = pBegin * kKeysPerWindow; aGroup < pEnd * kKeysPerWindow; aGroup += kGroupsPerStep) {
+            const auto *aSource = pInput + 4U * aGroup;
+            auto *aDestination = pKeys + aGroup;
             // All four offset reads need the same gate. Compute it once, before storing.
 #if SOCCER_FOUR_TOAD_USE_NEON
             const auto aPacked = PackRowsNEON(aSource, aShiftA, aShiftB);
@@ -122,46 +150,49 @@ struct StagePlan {
             const auto aGate = _mm_cmpeq_epi8(_mm_and_si128(aPacked, aMask), aMask);
             const auto aKey = _mm_andnot_si128(aMask, _mm_xor_si128(aPacked, _mm_and_si128(aGate, aLowest)));
             _mm_storeu_si128(reinterpret_cast<__m128i *>(aDestination), aKey);
-#else
-            for (std::size_t aGroup = 0; aGroup < kKeysPerWindow; ++aGroup) {
-                unsigned aPacked = 0;
-                for (unsigned aByte = 0; aByte < 4; ++aByte) {
-                    const auto aValue = aSource[4 * aGroup + aByte];
-                    aPacked |= ((aValue >> mStage.mRowA) & 1U) << (2 * aByte);
-                    aPacked |= ((aValue >> mStage.mRowB) & 1U) << (2 * aByte + 1);
-                }
-                if ((aPacked & mProtected) == mProtected) aPacked ^= mLowestWritable;
-                aDestination[aGroup] = static_cast<std::uint8_t>(aPacked & ~mProtected);
-            }
 #endif
         }
+#else
+        for (std::size_t aWindow = pBegin; aWindow < pEnd; ++aWindow) {
+            PackWindow(pInput + kWindowBytes * aWindow, pKeys + kKeysPerWindow * aWindow);
+        }
+#endif
     }
 
     template<bool Inverse, bool PackNext = false>
     void Transform(const std::uint8_t *pInput, std::uint8_t *pOutput, const std::uint8_t *pKeys,
                    std::size_t pWindowCount, std::size_t pBegin, std::size_t pEnd,
-                   const StagePlan *pNextStage = nullptr, std::uint8_t *pNextKeys = nullptr) const {
+                   [[maybe_unused]] const StagePlan *pNextStage = nullptr,
+                   [[maybe_unused]] std::uint8_t *pNextKeys = nullptr) const {
 #if SOCCER_FOUR_TOAD_USE_NEON
         // The false specialization eliminates all next-stage setup and writes.
         const auto aNextShiftA = vdupq_n_s8(PackNext ? -static_cast<int>(pNextStage->mStage.mRowA) : 0);
         const auto aNextShiftB = vdupq_n_s8(PackNext ? -static_cast<int>(pNextStage->mStage.mRowB) : 0);
         const auto aNextMask = vdupq_n_u8(PackNext ? pNextStage->mProtected : 0U);
         const auto aNextLowest = vdupq_n_u8(PackNext ? pNextStage->mLowestWritable : 0U);
-#else
-        (void)pNextStage;
-        (void)pNextKeys;
 #endif
         auto aSamples = mStage.mWindowRotations;
-        for (auto &aSample : aSamples) aSample = (aSample + pBegin) % pWindowCount;
+        for (auto &aSample : aSamples) {
+            aSample = (aSample + pBegin) % pWindowCount;
+        }
         // Each offset wraps only once. Keep modulo out of the inner loop.
         while (pBegin < pEnd) {
             auto aCount = pEnd - pBegin;
-            for (auto aSample : aSamples) aCount = std::min(aCount, pWindowCount - aSample);
-            for (std::size_t aIndex = 0; aIndex < aCount; ++aIndex) {
-                const auto *aSource = pInput + kWindowBytes * (pBegin + aIndex);
-                auto *aDestination = pOutput + kWindowBytes * (pBegin + aIndex);
+            for (auto aSample : aSamples) {
+                aCount = std::min(aCount, pWindowCount - aSample);
+            }
 #if SOCCER_FOUR_TOAD_USE_NEON
-                const auto aMask = vdupq_n_u8(mProtected);
+            const auto aMask = vdupq_n_u8(mProtected);
+#elif SOCCER_FOUR_TOAD_USE_SSE2
+            const auto aMask = _mm_set1_epi8(static_cast<char>(mProtected));
+#endif
+            // The rotations stay fixed across this run of windows. All four key streams
+            // advance one key per four data bytes until the first stream wraps.
+            for (std::size_t aGroup = 0U; aGroup < aCount * kKeysPerWindow; aGroup += kGroupsPerStep) {
+                const auto aByteOffset = kWindowBytes * pBegin + 4U * aGroup;
+                const auto *aSource = pInput + aByteOffset;
+                auto *aDestination = pOutput + aByteOffset;
+#if SOCCER_FOUR_TOAD_USE_NEON
                 auto aValues = vld4q_u8(aSource);
                 // Dynamic val[lane] indexing spills all four vectors at -Os.
                 // Keep the four lanes in registers even in size-optimized builds.
@@ -169,7 +200,7 @@ struct StagePlan {
 #pragma clang loop unroll(full)
 #endif
                 for (std::size_t aLane = 0; aLane < 4; ++aLane) {
-                    const auto aKey = vld1q_u8(pKeys + kKeysPerWindow * (aSamples[aLane] + aIndex));
+                    const auto aKey = vld1q_u8(pKeys + kKeysPerWindow * aSamples[aLane] + aGroup);
                     const auto aValue = aValues.val[aLane];
                     const auto aChanged = Inverse ? vsubq_u8(vbicq_u8(aValue, aMask), aKey)
                                                   : vaddq_u8(vorrq_u8(aValue, aMask), aKey);
@@ -180,13 +211,12 @@ struct StagePlan {
                     const auto aPacked = PackRowsFromLanes(aValues, aNextShiftA, aNextShiftB);
                     const auto aGate = vceqq_u8(vandq_u8(aPacked, aNextMask), aNextMask);
                     const auto aKey = vbicq_u8(veorq_u8(aPacked, vandq_u8(aGate, aNextLowest)), aNextMask);
-                    vst1q_u8(pNextKeys + kKeysPerWindow * (pBegin + aIndex), aKey);
+                    vst1q_u8(pNextKeys + kKeysPerWindow * pBegin + aGroup, aKey);
                 }
 #elif SOCCER_FOUR_TOAD_USE_SSE2
-                const auto aMask = _mm_set1_epi8(static_cast<char>(mProtected));
                 __m128i aKeys[4];
                 for (std::size_t aLane = 0; aLane < 4; ++aLane) {
-                    const auto *aKey = pKeys + kKeysPerWindow * (aSamples[aLane] + aIndex);
+                    const auto *aKey = pKeys + kKeysPerWindow * aSamples[aLane] + aGroup;
                     aKeys[aLane] = _mm_loadu_si128(reinterpret_cast<const __m128i *>(aKey));
                 }
                 const auto aLowAB = _mm_unpacklo_epi8(aKeys[0], aKeys[1]);
@@ -203,20 +233,22 @@ struct StagePlan {
                     _mm_storeu_si128(reinterpret_cast<__m128i *>(aDestination + 16 * aLane), aResult);
                 }
 #else
-                for (std::size_t aGroup = 0; aGroup < kKeysPerWindow; ++aGroup) {
-                    for (std::size_t aLane = 0; aLane < 4; ++aLane) {
-                        const auto aKey = pKeys[kKeysPerWindow * (aSamples[aLane] + aIndex) + aGroup];
-                        const auto aValue = aSource[4 * aGroup + aLane];
-                        const auto aChanged = Inverse ? (aValue & ~mProtected) - aKey : (aValue | mProtected) + aKey;
-                        aDestination[4 * aGroup + aLane] = static_cast<std::uint8_t>((aValue & mProtected) | (aChanged & ~mProtected));
-                    }
+                for (std::size_t aLane = 0U; aLane < 4U; ++aLane) {
+                    const auto aKey = pKeys[kKeysPerWindow * aSamples[aLane] + aGroup];
+                    const auto aValue = aSource[aLane];
+                    const auto aChanged = Inverse ? (aValue & ~mProtected) - aKey
+                                                  : (aValue | mProtected) + aKey;
+                    aDestination[aLane] = static_cast<std::uint8_t>(
+                        (aValue & mProtected) | (aChanged & ~mProtected));
                 }
 #endif
             }
             pBegin += aCount;
             for (auto &aSample : aSamples) {
                 aSample += aCount;
-                if (aSample == pWindowCount) aSample = 0;
+                if (aSample == pWindowCount) {
+                    aSample = 0;
+                }
             }
         }
     }
@@ -290,11 +322,15 @@ struct FourToadKernelJob {
         for (std::size_t aStep = 0; aStep < mStages.size(); ++aStep) {
             const auto &aStage = mStages[Inverse ? mStages.size() - 1 - aStep : aStep];
             aStage.PackKeys(aInput, mPackedKeys, aBegin, aEnd);
-            if constexpr (Parallel) pBarrier->Wait();
+            if constexpr (Parallel) {
+                pBarrier->Wait();
+            }
             aStage.Transform<Inverse>(aInput, mDestination, mPackedKeys, mWindowCount, aBegin, aEnd);
             // Peers can still be reading our keys. Finish before reusing the cache.
             if constexpr (Parallel) {
-                if (aStep + 1 < mStages.size()) pBarrier->Wait();
+                if (aStep + 1 < mStages.size()) {
+                    pBarrier->Wait();
+                }
             }
             aInput = mDestination;
         }
@@ -305,14 +341,20 @@ struct FourToadKernelJob {
 #if SOCCER_FOUR_TOAD_USE_NEON
         if constexpr (Parallel) {
             if (mNextPackedKeys) {
-                if (mInverse) RunPipelined<true>(pQuarter, pBarrier);
-                else RunPipelined<false>(pQuarter, pBarrier);
+                if (mInverse) {
+                    RunPipelined<true>(pQuarter, pBarrier);
+                } else {
+                    RunPipelined<false>(pQuarter, pBarrier);
+                }
                 return;
             }
         }
 #endif
-        if (mInverse) RunStages<Parallel, true>(pQuarter, pBarrier);
-        else RunStages<Parallel, false>(pQuarter, pBarrier);
+        if (mInverse) {
+            RunStages<Parallel, true>(pQuarter, pBarrier);
+        } else {
+            RunStages<Parallel, false>(pQuarter, pBarrier);
+        }
     }
 };
 
@@ -341,7 +383,9 @@ public:
         const std::lock_guard aLock(mSubmission);
         auto aJob = pJob;
 #if SOCCER_FOUR_TOAD_USE_NEON
-        if (aJob.mWindowCount == kMainlineWindows) aJob.mNextPackedKeys = mPipelineKeys.data();
+        if (aJob.mWindowCount == kMainlineWindows) {
+            aJob.mNextPackedKeys = mPipelineKeys.data();
+        }
 #endif
         mJob = &aJob;
         WakeWorkers();
@@ -357,7 +401,9 @@ private:
             mGeneration.wait(aGeneration);
             aGeneration = mGeneration.load();
             const auto *aJob = mJob;
-            if (!aJob) return;
+            if (!aJob) {
+                return;
+            }
             aJob->Run<true>(pQuarter, &mBarrier);
             mBarrier.Wait();
         }
@@ -372,7 +418,9 @@ private:
         mJob = nullptr;
         WakeWorkers();
         for (auto &aThread : mThreads) {
-            if (aThread.joinable()) aThread.join();
+            if (aThread.joinable()) {
+                aThread.join();
+            }
         }
     }
 
@@ -398,6 +446,11 @@ bool Overlaps(const std::uint8_t *pFirst, std::size_t pFirstLength,
 FourToadKernel::FourToadKernel(Stage pFirst, Stage pSecond, Stage pThird, Stage pFourth,
                    std::span<std::uint8_t> pPackedKeys)
     : Kernel(KernelType::kFourToadKernel), mStages{pFirst, pSecond, pThird, pFourth}, mPackedKeys(pPackedKeys) {}
+
+FourToadKernel::FourToadKernel(Stage pFirst, Stage pSecond, Stage pThird, Stage pFourth,
+                              std::uint8_t *pPackedKeys)
+    : FourToadKernel(pFirst, pSecond, pThird, pFourth,
+                     std::span<std::uint8_t>(pPackedKeys, pPackedKeys ? kBlockBytes / 4U : 0U)) {}
 
 bool FourToadKernel::SealData(const std::uint8_t *pSource, std::uint8_t *, std::uint8_t *pDestination,
                         std::size_t pLength, KernelErrorCode *pErrorCode) const {

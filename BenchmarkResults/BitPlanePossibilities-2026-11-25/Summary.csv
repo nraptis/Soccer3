@@ -1,0 +1,25 @@
+bank,schedule,profile,targets,pass,pool_size,certified_new_minimum,observed_minimum,observed_mean,observed_maximum
+canonical farm order,repeated A/A/A/A,2-stack alternative,588/294/0/0,2,294,4,4,4.76,6
+canonical farm order,repeated A/A/A/A,3-stack alternative,588/196/98/0,2,196,5,5,5.32,6
+canonical farm order,repeated A/A/A/A,3-stack alternative,588/196/98/0,3,98,3,3,3.68,6
+canonical farm order,repeated A/A/A/A,4-stack proposal,588/147/73/36,2,147,5,5,5.51,6
+canonical farm order,repeated A/A/A/A,4-stack proposal,588/147/73/36,3,73,3,3,3.78,6
+canonical farm order,repeated A/A/A/A,4-stack proposal,588/147/73/36,4,36,1,1,3.05,5
+canonical farm order,alternating A/B/A/B,2-stack alternative,588/294/0/0,2,294,6,6,6.52,8
+canonical farm order,alternating A/B/A/B,3-stack alternative,588/196/98/0,2,196,6,6,7.36,8
+canonical farm order,alternating A/B/A/B,3-stack alternative,588/196/98/0,3,98,3,3,4.27,6
+canonical farm order,alternating A/B/A/B,4-stack proposal,588/147/73/36,2,147,6,6,7.69,8
+canonical farm order,alternating A/B/A/B,4-stack proposal,588/147/73/36,3,73,3,3,4.31,6
+canonical farm order,alternating A/B/A/B,4-stack proposal,588/147/73/36,4,36,2,2,4.51,8
+frozen seeded row/column orders,repeated A/A/A/A,2-stack alternative,588/294/0/0,2,294,4,4,4.63,6
+frozen seeded row/column orders,repeated A/A/A/A,3-stack alternative,588/196/98/0,2,196,5,5,5.55,8
+frozen seeded row/column orders,repeated A/A/A/A,3-stack alternative,588/196/98/0,3,98,3,3,3.91,6
+frozen seeded row/column orders,repeated A/A/A/A,4-stack proposal,588/147/73/36,2,147,5,5,5.84,8
+frozen seeded row/column orders,repeated A/A/A/A,4-stack proposal,588/147/73/36,3,73,3,3,4.03,6
+frozen seeded row/column orders,repeated A/A/A/A,4-stack proposal,588/147/73/36,4,36,2,2,2.74,5
+frozen seeded row/column orders,alternating A/B/A/B,2-stack alternative,588/294/0/0,2,294,5,5,7.07,8
+frozen seeded row/column orders,alternating A/B/A/B,3-stack alternative,588/196/98/0,2,196,6,6,7.42,8
+frozen seeded row/column orders,alternating A/B/A/B,3-stack alternative,588/196/98/0,3,98,3,3,4.8,8
+frozen seeded row/column orders,alternating A/B/A/B,4-stack proposal,588/147/73/36,2,147,6,6,7.72,8
+frozen seeded row/column orders,alternating A/B/A/B,4-stack proposal,588/147/73/36,3,73,3,3,4.97,8
+frozen seeded row/column orders,alternating A/B/A/B,4-stack proposal,588/147/73/36,4,36,1,1,3.78,8

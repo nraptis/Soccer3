@@ -1,0 +1,17 @@
+compiler=Apple LLVM 21.0.0 (clang-2100.4.1.1)
+bytes_per_call=1048576
+kernels=6
+runs_per_direction=1000
+discarded_fastest=0
+discarded_slowest=50
+retained=950
+warmups_per_direction=4
+input_seed=12711974530818383941
+backend=NEON
+build=optimized for size
+coverage_counters=absent
+timing=SealData and UnsealData calls only; direction-specific timer gates
+setup=caller-prepared kernels and material; executor setup, input generation, warm-up and reporting untimed
+execution=one caller; each kernel retains its own worker model
+samples=all raw samples in collection order; means trim sorted tails
+status=complete

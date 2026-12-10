@@ -87,12 +87,12 @@ bool Soccer3::AttemptSeed(bool pEncrypt,
     Zero();
     mStrength = pStrength;
     BeginSeedProgress(pStrength);
-    
+
     if (pStrength > EncryptionStrength::kStrong || pPassword == nullptr ||
         pPasswordByteLength == 0U || pAckWord == nullptr) {
         return FinishSeedProgress(false);
     }
-    
+
     InitializeWindowSeedIdentifiers(pStrength);
 
     std::uint64_t aIngress = 0xE025CAEA83AB99CFULL;
@@ -111,20 +111,28 @@ bool Soccer3::AttemptSeed(bool pEncrypt,
     
     // Chapter I - Prelude
     SeedPrelude(pPassword, pPasswordByteLength, pNonce, ARX_STATE_VARS);
-    
+
     if (pCancelled != nullptr && pCancelled->load(std::memory_order_relaxed)) {
         return FinishSeedProgress(false);
     }
-    
+
     // Chapter II - Prologue
-    if (!SeedPrologue_Regular_A(pPassword, pPasswordByteLength, pNonce, ARX_STATE_VARS, pCancelled)) {
+    if (!SeedPrologue_Regular_A(pPassword,
+                                pPasswordByteLength,
+                                pNonce,
+                                ARX_STATE_VARS,
+                                pCancelled)) {
         return FinishSeedProgress(false);
     }
     SeedPrologue_Regular_B();
-    if (!SeedPrologue_Regular_C(pAckWord, pEncrypt, ARX_STATE_VARS, pCancelled)) {
+    if (!SeedPrologue_Regular_C(pAckWord,
+                                pEncrypt,
+                                ARX_STATE_VARS,
+                                pCancelled)) {
         return FinishSeedProgress(false);
     }
-    if (!SeedPrologue_Regular_D(ARX_STATE_VARS, pCancelled)) {
+    if (!SeedPrologue_Regular_D(ARX_STATE_VARS,
+                                pCancelled)) {
         return FinishSeedProgress(false);
     }
     
@@ -313,6 +321,36 @@ void Soccer3::Shuffle_EarlyEMW(const std::uint8_t *pEntropyBlock,
     }
 }
 
+void Soccer3::SeedPrologue_Regular_A_Step(std::size_t pLaneIndex,
+                                          std::uint8_t *pPassword,
+                                          std::size_t pPasswordByteLength,
+                                          std::uint64_t pNonce,
+                                          MUTABLE_PARAMS) {
+    
+    const std::size_t aWarmUpStartIndex = (BLOCK_COUNT - WARM_UP_BLOCKS) * S_BLOCK;
+    
+    READ_IN_MUTABLE_PARAMS_INTERNAL;
+    
+    const std::size_t aClaimedIndex = mClaimedMaterialCount;
+
+    mClaimedExpanders[aClaimedIndex] = mExpanders[pLaneIndex];
+    mClaimedExpanderCount++;
+
+    mClaimedMaterials[aClaimedIndex] = mMaterials[pLaneIndex];
+    mClaimedMaterialCount++;
+
+    mClaimedWorkSpaces[aClaimedIndex] = mWorkSpaces[pLaneIndex];
+    mClaimedWorkSpaceCount++;
+
+    mClaimedExpanders[aClaimedIndex]->Seed(mClaimedWorkSpaces[aClaimedIndex],
+                                           pNonce,
+                                           pPassword,
+                                           pPasswordByteLength,
+                                           &mClaimedMaterials[aClaimedIndex][aWarmUpStartIndex],
+                                           ARX_STATE_VARS);
+    
+}
+
 bool Soccer3::SeedPrologue_Regular_A(std::uint8_t *pPassword,
                                      std::size_t pPasswordByteLength,
                                      std::uint64_t pNonce,
@@ -327,31 +365,19 @@ bool Soccer3::SeedPrologue_Regular_A(std::uint8_t *pPassword,
     } else {
         aLanesPerBatch = 2U;
     }
-    
+
     const std::size_t aWarmUpStartIndex = (BLOCK_COUNT - WARM_UP_BLOCKS) * S_BLOCK;
-    
+
     READ_IN_MUTABLE_PARAMS_INTERNAL;
-    
+
     constexpr std::size_t kBatchCount = 4U;
+    
     for (std::size_t aBatchIndex = 0U; aBatchIndex < kBatchCount; ++aBatchIndex) {
-        for (std::size_t aLaneInBatch = 0U; aLaneInBatch < aLanesPerBatch; ++aLaneInBatch) {
-            const std::size_t aClaimedIndex = mClaimedMaterialCount;
-
-            mClaimedExpanders[aClaimedIndex] = mExpanders[aLaneInBatch];
-            mClaimedExpanderCount++;
-
-            mClaimedMaterials[aClaimedIndex] = mMaterials[aLaneInBatch];
-            mClaimedMaterialCount++;
-
-            mClaimedWorkSpaces[aClaimedIndex] = mWorkSpaces[aLaneInBatch];
-            mClaimedWorkSpaceCount++;
-
-            mClaimedExpanders[aClaimedIndex]->Seed(mClaimedWorkSpaces[aClaimedIndex],
-                                                   pNonce,
-                                                   pPassword,
-                                                   pPasswordByteLength,
-                                                   &mClaimedMaterials[aClaimedIndex][aWarmUpStartIndex],
-                                                   ARX_STATE_VARS);
+        
+        for (std::size_t aLaneIndex = 0U; aLaneIndex < aLanesPerBatch; ++aLaneIndex) {
+            
+            SeedPrologue_Regular_A_Step(aLaneIndex, pPassword, pPasswordByteLength, pNonce, ARX_STATE_VARS);
+            
             AdvanceSeedProgress(kExpanderSeedCost);
             
             if (pCancelled != nullptr) {
@@ -359,16 +385,15 @@ bool Soccer3::SeedPrologue_Regular_A(std::uint8_t *pPassword,
                     return false;
                 }
             }
-            
         }
 
         if (aBatchIndex + 1U < kBatchCount) {
             Shuffle_MEWBlockZero(&mClaimedMaterials[mClaimedMaterialCount - 1U][aWarmUpStartIndex]);
         }
     }
-    
+
     WRITE_OUT_MUTABLE_PARAMS;
-    
+
     return true;
 }
 
@@ -433,6 +458,7 @@ void Soccer3::SeedPrologue_Regular_B() {
 
     const std::size_t aFirstWarmUpBlockIndex = BLOCK_COUNT - WARM_UP_BLOCKS;
     const std::size_t aFirstWarmUpByteIndex = aFirstWarmUpBlockIndex * S_BLOCK;
+    
     if (mStrength == EncryptionStrength::kWeak) {
         FoldMaterialsIntoRandomForBlock_4(aFirstWarmUpBlockIndex);
         
@@ -453,6 +479,7 @@ void Soccer3::SeedPrologue_Regular_B() {
             mSources[aIndex] = &mMaterials[aIndex][aFirstWarmUpByteIndex];
         }
     }
+    
 }
 
 bool Soccer3::SeedPrologue_Regular_C(std::uint32_t *pAckWord,
@@ -469,19 +496,20 @@ bool Soccer3::SeedPrologue_Regular_C(std::uint32_t *pAckWord,
 
     static_assert(WARM_UP_ROUNDS == 5U);
     static_assert(WARM_UP_BLOCKS == 6U);
+
     const std::size_t aWarmUpSeedBlockIndex = BLOCK_COUNT - WARM_UP_BLOCKS;
     const std::size_t aWarmUpSeedByteIndex = aWarmUpSeedBlockIndex * S_BLOCK;
     const std::size_t aWarmUp1ByteIndex = (aWarmUpSeedBlockIndex + 1U) * S_BLOCK;
     const std::size_t aWarmUp2ByteIndex = (aWarmUpSeedBlockIndex + 2U) * S_BLOCK;
     const std::size_t aWarmUp3ByteIndex = (aWarmUpSeedBlockIndex + 3U) * S_BLOCK;
-    
+
     READ_IN_MUTABLE_PARAMS_INTERNAL;
 
     Shuffle_EarlyEMW();
 
-    BuildCrossPool_WarmUp1(aComplexity, aWarmUpSeedByteIndex);
+    BuildCrossPool_WarmUp1(aComplexity,
+                           aWarmUpSeedByteIndex);
     ShuffleAndArrangeCross(aComplexity);
-    
     if (!TwistRound(aWarmUpSeedBlockIndex + 1U, true, ARX_STATE_VARS, pCancelled)) {
         return false;
     }
@@ -494,7 +522,7 @@ bool Soccer3::SeedPrologue_Regular_C(std::uint32_t *pAckWord,
         return false;
     }
 
-    BuildCrossPool_WarmUp2(aComplexity,
+    BuildCrossPool_WarmUp3(aComplexity,
                            aWarmUp1ByteIndex,
                            aWarmUp2ByteIndex);
     ShuffleAndArrangeCross(aComplexity);
@@ -520,7 +548,7 @@ bool Soccer3::SeedPrologue_Regular_C(std::uint32_t *pAckWord,
     if (!TwistRound(aWarmUpSeedBlockIndex + 5U, true, ARX_STATE_VARS, pCancelled)) {
         return false;
     }
-    
+
     WRITE_OUT_MUTABLE_PARAMS;
 
     const std::size_t aAckByteIndex = SOCCER_BLOCK_SIZE - 1U;
@@ -596,6 +624,8 @@ void Soccer3::Shuffle_MEWBlockZero(std::uint8_t *pMaterial) {
     
     // Shuffle, then move claimed to the back of array.
     Shuffle_EarlyEMW(pMaterial, mShuffleExpanders, mShuffleMaterials, mShuffleWorkSpaces);
+    
+    // Move claimed to the back of array.
     for (std::size_t aIndex=0; aIndex<16; aIndex++) {
         mClaimed[aIndex] = false;
         for (std::size_t aClaimedIndex=0; aClaimedIndex<mClaimedMaterialCount; aClaimedIndex++) {
@@ -605,9 +635,9 @@ void Soccer3::Shuffle_MEWBlockZero(std::uint8_t *pMaterial) {
             }
         }
     }
-
-    // Shuffle, then move claimed to the back of array.
     TwistShuffle::MoveClaimedToEnd16(mClaimed, mShuffleMaterials);
+    
+    
     for (std::size_t aIndex=0; aIndex<SOCCER_EXPANDER_COUNT; aIndex++) {
         mClaimed[aIndex] = false;
         for (std::size_t aClaimedIndex=0; aClaimedIndex<mClaimedExpanderCount; aClaimedIndex++) {
@@ -617,9 +647,9 @@ void Soccer3::Shuffle_MEWBlockZero(std::uint8_t *pMaterial) {
             }
         }
     }
-
-    // Shuffle, then move claimed to the back of array.
     TwistShuffle::MoveClaimedToEnd16(mClaimed, mShuffleExpanders);
+    
+    // Move claimed to the back of array.
     for (std::size_t aIndex=0; aIndex<16; aIndex++) {
         mClaimed[aIndex] = false;
         for (std::size_t aClaimedIndex=0; aClaimedIndex<mClaimedWorkSpaceCount; aClaimedIndex++) {
@@ -629,7 +659,6 @@ void Soccer3::Shuffle_MEWBlockZero(std::uint8_t *pMaterial) {
             }
         }
     }
-
     TwistShuffle::MoveClaimedToEnd16(mClaimed, mShuffleWorkSpaces);
 
     for (std::size_t aIndex=0; aIndex<16; aIndex++) { mMaterials[aIndex] = mShuffleMaterials[aIndex]; }
@@ -866,6 +895,37 @@ void Soccer3::BuildCrossPool_WarmUp1(std::size_t pComplexity, std::size_t pCurre
 }
 
 void Soccer3::BuildCrossPool_WarmUp2(std::size_t pComplexity,
+                                     std::size_t pPreviousByteIndex,
+                                     std::size_t pCurrentByteIndex) {
+    
+    InitializeCrossPermutations();
+    for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
+        
+        mCrossPoolCount[aLaneIndex] = 0U;
+        for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) {
+            mCrossPool[aLaneIndex][aPoolIndex] = nullptr;
+        }
+
+        for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
+            mCrossPool[aLaneIndex][mCrossPoolCount[aLaneIndex]] = &mMaterials[aMaterialIndex][pPreviousByteIndex];
+            mCrossPoolCount[aLaneIndex]++;
+        }
+
+        for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
+            
+            std::uint8_t *aCandidate = &mMaterials[aMaterialIndex][pCurrentByteIndex];
+            if (aCandidate != mSources[aLaneIndex]) {
+                mCrossPool[aLaneIndex][mCrossPoolCount[aLaneIndex]] = aCandidate;
+                mCrossPoolCount[aLaneIndex]++;
+            }
+        }
+
+        mCrossPool[aLaneIndex][mCrossPoolCount[aLaneIndex]] = SOCCER_PRELUDE_RAND;
+        mCrossPoolCount[aLaneIndex]++;
+    }
+}
+
+void Soccer3::BuildCrossPool_WarmUp3(std::size_t pComplexity,
                                      std::size_t pPreviousByteIndex,
                                      std::size_t pCurrentByteIndex) {
     
@@ -1184,6 +1244,7 @@ bool Soccer3::SeedEpilogue_Regular_B() {
         std::swap(mMaterials[static_cast<std::uint32_t>(aWord) & aMaterialIndexMask],
                   mMaterials[static_cast<std::uint32_t>(aWord >> 32U) & aMaterialIndexMask]);
     }
+    
     const std::size_t aReverseCount = aMaterialCount / 2U;
     bool aReverseMaterial[16] = {};
     for (std::size_t i = 0U; i < aReverseCount; ++i) {
@@ -1218,6 +1279,7 @@ std::uint64_t Soccer3::ReadShuffleWord(std::size_t pIndex) {
 
 bool Soccer3::EncryptBlock(std::uint8_t *pSource,
                            std::uint8_t *pDestination) {
+    
     if ((pSource == nullptr) || (pDestination == nullptr)) {
         return false;
     }
@@ -1225,6 +1287,7 @@ bool Soccer3::EncryptBlock(std::uint8_t *pSource,
     if (!mEncryptionReady || !mVault.IsBuilt()) {
         return false;
     }
+    
     return mVault.SealData(pSource,
                            SOCCER_SCRATCH_WORKER_A,
                            SOCCER_WORKER_B,
@@ -1235,6 +1298,7 @@ bool Soccer3::EncryptBlock(std::uint8_t *pSource,
 
 bool Soccer3::DecryptBlock(std::uint8_t *pSource,
                            std::uint8_t *pDestination) {
+    
     if ((pSource == nullptr) || (pDestination == nullptr)) {
         return false;
     }
@@ -1242,6 +1306,7 @@ bool Soccer3::DecryptBlock(std::uint8_t *pSource,
     if (!mEncryptionReady || !mVault.IsBuilt()) {
         return false;
     }
+    
     return mVault.UnsealData(pSource,
                              SOCCER_SCRATCH_WORKER_A,
                              SOCCER_WORKER_B,

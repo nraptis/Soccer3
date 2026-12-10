@@ -1,4 +1,0 @@
-[  3%] Building CXX object CMakeFiles/soccer.dir/Scramble/Encrypter/Cryptex.cpp.o
-[  3%] Building CXX object CMakeFiles/soccer.dir/Scramble/Encrypter/Kernels/FourToadKernel.cpp.o
-[  5%] Linking CXX static library libsoccer.a
-[100%] Built target soccer

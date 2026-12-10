@@ -1,8 +1,0 @@
-     16 bytes | production/reference forward: match | both inverses: restored
-     48 bytes | production/reference forward: match | both inverses: restored
-     64 bytes | production/reference forward: match | both inverses: restored
-     80 bytes | production/reference forward: match | both inverses: restored
-  65520 bytes | production/reference forward: match | both inverses: restored
-  65552 bytes | production/reference forward: match | both inverses: restored
-1048576 bytes | production/reference forward: match | both inverses: restored
-1 MiB with rotations scaled by four: byte-for-byte identical to saved 64-byte kernel

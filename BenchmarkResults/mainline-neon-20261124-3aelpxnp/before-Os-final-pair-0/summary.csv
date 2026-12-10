@@ -1,7 +1,0 @@
-cipher,group,direction,bytes_per_call,calls,discarded_fastest,discarded_slowest,kept,trimmed_mean_us,min_us,max_us
-FourToad,Mainline,encrypt,1048576,300,30,30,240,160.475154,134.583000,527.292000
-FourToad,Mainline,decrypt,1048576,300,30,30,240,141.669625,124.167000,296.583000
-FourCrow,Mainline,encrypt,1048576,300,30,30,240,43.027246,42.083000,57.459000
-FourCrow,Mainline,decrypt,1048576,300,30,30,240,42.651342,41.708000,59.791000
-FourRaven,Mainline,encrypt,1048576,300,30,30,240,53.595821,48.209000,79.292000
-FourRaven,Mainline,decrypt,1048576,300,30,30,240,82.636992,74.958000,299.708000

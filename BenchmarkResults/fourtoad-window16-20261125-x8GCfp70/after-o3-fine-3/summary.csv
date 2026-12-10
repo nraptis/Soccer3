@@ -1,3 +1,0 @@
-kernel,group,direction,bytes_per_call,calls,discarded_fastest,discarded_slowest,kept,trimmed_mean_us,min_us,max_us
-FourToadKernel,FourToad windows,encrypt,1048576,1000,100,100,800,136.858286,98.333000,286.250000
-FourToadKernel,FourToad windows,decrypt,1048576,1000,100,100,800,109.599849,82.916000,215.084000

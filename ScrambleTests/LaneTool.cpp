@@ -54,7 +54,7 @@ void LaneTool::PrintMismatch(std::string pName, std::uint8_t *pLaneA, std::uint8
     
 }
 
-std::size_t LaneTool::ByteRichness(std::uint8_t *pLane, std::size_t pSize) {
+std::size_t LaneTool::ByteRichness(const std::uint8_t *pLane, std::size_t pSize) {
     
     std::size_t aCount[256];
     memset(aCount, 0, sizeof(aCount));

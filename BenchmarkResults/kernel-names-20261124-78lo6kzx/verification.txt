@@ -1,5 +1,0 @@
-Release Scramble app build: passed (arm64, coverage disabled).
-Five-kernel benchmark: completed (100 calls/direction, 1 MiB, trim 10% each tail).
-Renamed active classes, matching files, constructors, includes, mainline type identifiers, benchmark names, CMake paths, production build-helper paths, diagnostic labels, and README references.
-Numeric type ID values preserved.
-Test source fingerprints unchanged; no tests added or run.

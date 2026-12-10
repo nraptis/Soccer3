@@ -1,4 +1,0 @@
-PASS: existing High reference checks (both operators, all eight directions).
-PASS: Low reference checks; 16,777,216 arithmetic cases plus inverses; oracle, directions, nibble-swap symmetry, validation and in-place.
-PASS: sixteen production ciphers; 16,777,216 arithmetic cases plus inverses; full blocks, oracle, in-place, errors, Zero, and mixed High/Low CryptexLayer round trips.
-Production path: scalar fallback.

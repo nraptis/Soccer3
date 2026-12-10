@@ -1,2 +1,0 @@
-PASS: both updates, eight presets; 16,777,216 nibble cases plus inverses; chunk/lane directions; wrap/unaligned/in-place; invalid inputs; reversible sequences.
-PASS: explicit NEON matches the scalar implementation and independent byte-index oracle.

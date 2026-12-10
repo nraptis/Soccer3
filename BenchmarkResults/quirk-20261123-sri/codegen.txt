@@ -1,2 +1,0 @@
-PASS: no vector REV, TBL, RBIT, or EXT instructions; chunk reversals use load addresses.
-Core per 16 output bytes: AND + EOR + SRI. Static probe opcode counts: {'and': 128, 'eor': 128, 'sri': 128}

@@ -99,7 +99,6 @@ public:
                                                                                 std::uint64_t pVersion,
                                                                                 const std::atomic<bool> *pCancelled);
     
-private:
     static bool                                             AttemptSeed(bool pEncrypt,
                                                                         EncryptionStrength pStrength,
                                                                         std::uint8_t *pPassword,
@@ -109,10 +108,8 @@ private:
                                                                         std::uint64_t pVersion,
                                                                         const std::atomic<bool> *pCancelled);
     
-public:
     static void                                             SetDelegate(SoccerDelegate *pDelegate);
     
-private:
     static std::size_t                                      mSeedProgressCompleted;
     static std::size_t                                      mSeedProgressTotal;
     
@@ -121,13 +118,11 @@ private:
     static void                                             AdvanceSeedProgress(std::size_t pCost);
     static bool                                             FinishSeedProgress(bool pSuccess);
     
-public:
     static void                                             SeedPrelude(std::uint8_t *pPassword,
                                                                         std::size_t pPasswordByteLength,
                                                                         std::uint64_t pNonce,
                                                                         MUTABLE_PARAMS);
     
-private:
     static void                                             Shuffle_EarlyEMW();
     static void                                             Shuffle_EarlyEMW(const std::uint8_t *pEntropyBlock,
                                                                              TwistExpander *(&pExpanders)[16],
@@ -135,12 +130,18 @@ private:
                                                                              TwistWorkSpace *(&pWorkSpaces)[16],
                                                                              std::size_t pMaterialAndWorkSpaceCount = 16U);
     
-public:
     static bool                                             SeedPrologue_Regular_A(std::uint8_t *pPassword,
                                                                                    std::size_t pPasswordByteLength,
                                                                                    std::uint64_t pNonce,
                                                                                    MUTABLE_PARAMS,
                                                                                    const std::atomic<bool> *pCancelled);
+    static void                                             SeedPrologue_Regular_A_Step(std::size_t pLaneIndex,
+                                                                                        std::uint8_t *pPassword,
+                                                                                        std::size_t pPasswordByteLength,
+                                                                                        std::uint64_t pNonce,
+                                                                                        MUTABLE_PARAMS);
+    
+    
     
     static void                                             SeedPrologue_Regular_B();
     
@@ -170,6 +171,10 @@ public:
                                                                                    std::size_t pCurrentByteIndex);
     
     static void                                             BuildCrossPool_WarmUp2(std::size_t pComplexity,
+                                                                                   std::size_t pPreviousByteIndex,
+                                                                                   std::size_t pCurrentByteIndex);
+    
+    static void                                             BuildCrossPool_WarmUp3(std::size_t pComplexity,
                                                                                    std::size_t pPreviousByteIndex,
                                                                                    std::size_t pCurrentByteIndex);
     

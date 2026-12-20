@@ -55,10 +55,10 @@ bool RBPSchemeSeedData::Derive(RBPSchemeCipherData &pCipherData, std::size_t pNu
 
     // Each Free list supplies two windows per slice, in slice order.
     constexpr std::size_t kWindowBytes = ShiftWindowSeed::kWindowSize;
-    ShiftWindowStage aFreeStage;
+    ShiftWindowStage aWindowStage;
     for (std::size_t aRoundIndex = 0U; aRoundIndex < pNumberOfRounds; ++aRoundIndex) {
         ShiftWindowRound aFreeWindows{};
-        aFreeStage.Select(mFreeRotationWindowSeeds[aRoundIndex], aFreeWindows);
+        aWindowStage.Select(mFreeRotationWindowSeeds[aRoundIndex], aFreeWindows);
 
         std::size_t aFreeIndex = 0U;
         for (std::size_t aSliceIndex = 0U; aSliceIndex < RBPRoundSeedData::kSliceCount; ++aSliceIndex) {
@@ -77,13 +77,14 @@ bool RBPSchemeSeedData::Derive(RBPSchemeCipherData &pCipherData, std::size_t pNu
 
     // Each Toad list supplies eight windows, enough for two consecutive stages.
     constexpr std::size_t kWindowsPerSelection = ShiftWindowRound::kSelectionCount;
-    ShiftWindowStage aToadStage;
+    //ShiftWindowStage aToadStage;
+    
     for (std::size_t aRoundIndex = 0U; aRoundIndex < pNumberOfRounds; ++aRoundIndex) {
         const RBPRoundSeedData &aRoundSeed = mRounds[aRoundIndex];
         RBPRoundCipherData &aRound = aDerived.mRounds[aRoundIndex];
         ShiftWindowRound aToadWindows[RBPRoundSeedData::kToadWindowSeedCount]{};
         for (std::size_t i = 0U; i < RBPRoundSeedData::kToadWindowSeedCount; ++i) {
-            aToadStage.Select(aRoundSeed.mToadRotationWindowSeeds[i], aToadWindows[i]);
+            aWindowStage.Select(aRoundSeed.mToadRotationWindowSeeds[i], aToadWindows[i]);
         }
 
         std::size_t aToadIndex = 0U;

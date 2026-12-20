@@ -1,0 +1,14 @@
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin25.6.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+arm64
+18:15  1 user, load averages: 4.78 4.58 4.32
+Warm 1 MiB; 17 samples x 16 complete executions; encrypt and decrypt; rotated case order; no LTO.
+Current schedules: actual FourToad (caller + 3 persistent helpers), CorvidShift, CryptexLayer, and Cryptex execution code.
+Build/seed excluded. Deterministic representative parameters populate public layers matching current Weak/Normal/Strong cipher counts.
+Proposals: experimental verified NEON range kernels, serial or caller + 3 helpers reused for the whole pipeline; one barrier per pass.
+Every proposal retains four independent material lanes, masked movement on every layer, and a midpoint bit reversal.
+No RNG family implementation translation units built; family source contents not inspected.
+18:15  1 user, load averages: 5.13 4.68 4.37
+Parity screen: one fixed geometry/material fixture; 512 balanced challenges per proposal; one-known-block whole-block parity predictor.

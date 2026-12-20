@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     'BenchmarkResults/bog-plan-20261123-balanced/bog-plan-tsan'
+relocations:     []
+...

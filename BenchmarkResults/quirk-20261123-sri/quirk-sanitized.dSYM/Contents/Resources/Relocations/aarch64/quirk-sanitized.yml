@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/quirk-20261123-sri/quirk-sanitized'
+relocations:     []
+...

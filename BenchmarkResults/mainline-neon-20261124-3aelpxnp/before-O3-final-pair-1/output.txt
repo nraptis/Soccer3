@@ -1,0 +1,17 @@
+
+All cipher speed benchmark
+Prepared entries: 3 (construction and material preparation excluded)
+Block: 1048576 bytes (1.00 MiB) | 300 measured runs per direction
+Discard: 30 fastest + 30 slowest | Keep: 240 | Untimed warm-ups: 4
+Backend: NEON | Build: optimized | One caller; ciphers retain their normal worker usage
+FourToad uses its existing helper pool; first-use worker startup is covered by untimed warm-up.
+Coverage instrumentation: absent
+Reports: /private/tmp/mainline-ciphers-q08d_pn0/before-O3-final-pair-1
+
+Mainline
+Cipher                               Encrypt mean     Decrypt mean
+FourToad                               132.958 us       104.784 us
+FourCrow                                42.573 us        42.113 us
+FourRaven                               53.149 us        82.051 us
+
+Finished: 3 ciphers. Means include cipher execution only.

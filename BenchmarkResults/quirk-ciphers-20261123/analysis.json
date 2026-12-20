@@ -1,0 +1,43 @@
+{
+  "workload": "Cached 1 MiB, single caller thread, 17 paired samples x 64 calls, all eight variants in each half and direction.",
+  "ratio_definition": "production elapsed time / runtime-dispatched test NEON elapsed time",
+  "timing_conclusion": "No reliable overall speed improvement from specialization was measured on this workload. Low has fewer NEON data operations but similar measured throughput.",
+  "results": {
+    "encrypt_High": {
+      "median_production_us_per_MiB": 68.60385,
+      "median_paired_ratio": 1.02066,
+      "approximate_block_bootstrap_95pct_interval": [
+        0.996342,
+        1.06158
+      ],
+      "data_operations_per_16_bytes": 5
+    },
+    "encrypt_Low": {
+      "median_production_us_per_MiB": 67.87335,
+      "median_paired_ratio": 1.0036049999999999,
+      "approximate_block_bootstrap_95pct_interval": [
+        0.9737435000000001,
+        1.026
+      ],
+      "data_operations_per_16_bytes": 4
+    },
+    "decrypt_High": {
+      "median_production_us_per_MiB": 67.2617,
+      "median_paired_ratio": 0.992355,
+      "approximate_block_bootstrap_95pct_interval": [
+        0.9507155,
+        1.054805
+      ],
+      "data_operations_per_16_bytes": 5
+    },
+    "decrypt_Low": {
+      "median_production_us_per_MiB": 68.44210000000001,
+      "median_paired_ratio": 1.002035,
+      "approximate_block_bootstrap_95pct_interval": [
+        0.9686159999999999,
+        1.01797
+      ],
+      "data_operations_per_16_bytes": 4
+    }
+  }
+}

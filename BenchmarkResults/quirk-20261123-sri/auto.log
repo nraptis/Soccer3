@@ -1,0 +1,22 @@
+PASS: eight presets; 8,388,608 nibble cases; chunk/lane directions; wrap/unaligned/in-place; invalid inputs; destructive replacement properties.
+PASS: explicit NEON matches the scalar implementation and independent byte-index oracle.
+auto: 1 MiB; 256-byte windows; offsets 127,2671,7903; 16-byte chunk-order reversal only.
+Single caller thread; warm buffers; 11 samples x 32 passes, median (min..max).
+implementation variant ABC  us/1MiB                   GiB/s
+reference      A      FFF   607.456 ( 588.669.. 619.320)    1.61
+reference      B      FFR   568.094 ( 552.130.. 600.014)    1.72
+reference      C      FRF   578.076 ( 557.150.. 587.297)    1.69
+reference      D      FRR   564.467 ( 546.336.. 585.378)    1.73
+reference      E      RFF   578.004 ( 565.794.. 597.921)    1.69
+reference      F      RFR   566.065 ( 552.770..1116.168)    1.73
+reference      G      RRF   580.447 ( 549.538.. 732.095)    1.68
+reference      H      RRR   582.521 ( 573.458.. 610.967)    1.68
+NEON           A      FFF    58.578 (  54.311..  69.737)   16.67
+NEON           B      FFR    58.048 (  55.324..  60.878)   16.82
+NEON           C      FRF    57.914 (  52.362..  64.743)   16.86
+NEON           D      FRR    56.823 (  55.465..  58.776)   17.19
+NEON           E      RFF    56.893 (  56.038..  61.898)   17.16
+NEON           F      RFR    57.569 (  55.125..  64.443)   16.96
+NEON           G      RRF    58.901 (  55.617..  68.671)   16.58
+NEON           H      RRR    58.841 (  56.507..  75.363)   16.60
+Checksum: 5775792

@@ -43,7 +43,7 @@
         const bool aStifleKey = (aBlockIndex >= (32 - H_KEY));
         
         if (aStifleKey) {
-            aWorkSpace.ShiftKeyBoxA(&aWorkSpace.mKeyBoxA[0][0]);
+            aWorkSpace.ShiftKeyBoxA(aWorkSpace.mKeyBoxA);
             
             if (aStifleCount == 0) {
                 if (aWorkSpace.mKeyBoxA[0][0] != 'a') {
@@ -344,7 +344,7 @@
         const bool aStifleKey = (aBlockIndex >= (32 - H_KEY));
         
         if (aStifleKey) {
-            aWorkSpace.ShiftKeyBoxB(&aWorkSpace.mKeyBoxB[0][0]);
+            aWorkSpace.ShiftKeyBoxB(aWorkSpace.mKeyBoxB);
             
             if (aStifleCount == 0) {
                 if (aWorkSpace.mKeyBoxB[0][0] != 'a') {
@@ -970,25 +970,6 @@
 }
 
 - (void)test_FoldKeyRowB {
-    
-    /*
-    std::uint64_t aIngress = 0;
-    std::uint64_t aCarry = 0;
-    
-    std::uint64_t aWandererA = 0;
-    std::uint64_t aWandererB = 0;
-    std::uint64_t aWandererC = 0;
-    std::uint64_t aWandererD = 0;
-    
-    std::uint64_t aWandererE = 0;
-    std::uint64_t aWandererF = 0;
-    std::uint64_t aWandererG = 0;
-    std::uint64_t aWandererH = 0;
-    
-    std::uint64_t aWandererI = 0;
-    std::uint64_t aWandererJ = 0;
-    std::uint64_t aWandererK = 0;
-    */
     
     uint8_t aRow_00[W_KEY];
     uint8_t aRow_01[W_KEY];

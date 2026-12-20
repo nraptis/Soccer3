@@ -12,8 +12,6 @@
 #include "TimeLog.hpp"
 #include "Random.hpp"
 #include "Benchmarks/KernelBenchmark.hpp"
-#include "Benchmarks/QBTests.hpp"
-#include "Benchmarks/KernelBenchmarkSet.hpp"
 
 #include <chrono>
 #include <cstddef>
@@ -102,6 +100,7 @@ tgrow: 140.83
 
 namespace {
 
+constexpr bool kBenchmarkOnLaunch = true;
 constexpr std::size_t kMediumLaneCount = 8U;
 constexpr std::size_t kCiphertextPreviewByteCount = 128U;
 constexpr std::size_t kCiphertextPreviewLineByteCount = 32U;
@@ -330,14 +329,22 @@ void PrintStreamAvalanche(const std::uint8_t *pCiphertextA,
 @implementation AppDelegate
 
 - (void)beginKernelBenchmark:(NSString *)directory quitWhenDone:(BOOL)quitWhenDone {
-    if (self.kernelBenchmarkRunning) return;
+    if (self.kernelBenchmarkRunning) {
+        return;
+    }
+    if (!directory) {
+        directory = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [@"SoccerKernelBenchmarks-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    }
     self.kernelBenchmarkRunning = YES;
     const std::string outputDirectory(directory.fileSystemRepresentation);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         const bool succeeded = RunKernelBenchmarks(outputDirectory.c_str());
         dispatch_async(dispatch_get_main_queue(), ^{
             self.kernelBenchmarkRunning = NO;
-            if (quitWhenDone) std::exit(succeeded ? EXIT_SUCCESS : EXIT_FAILURE);
+            if (quitWhenDone) {
+                std::exit(succeeded ? EXIT_SUCCESS : EXIT_FAILURE);
+            }
             NSAlert *alert = [[NSAlert alloc] init];
             alert.messageText = succeeded ? @"Kernel benchmark complete" : @"Kernel benchmark failed";
             alert.informativeText = succeeded
@@ -350,13 +357,13 @@ void PrintStreamAvalanche(const std::uint8_t *pCiphertextA,
 
 - (void)runKernelBenchmark:(id)sender {
     (void)sender;
-    NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:
-        [@"SoccerKernelBenchmarks-" stringByAppendingString:NSUUID.UUID.UUIDString]];
-    [self beginKernelBenchmark:directory quitWhenDone:NO];
+    [self beginKernelBenchmark:nil quitWhenDone:NO];
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)menuItem {
-    if (menuItem.action == @selector(runKernelBenchmark:)) return !self.kernelBenchmarkRunning;
+    if (menuItem.action == @selector(runKernelBenchmark:)) {
+        return !self.kernelBenchmarkRunning;
+    }
     return YES;
 }
 
@@ -368,12 +375,6 @@ void PrintStreamAvalanche(const std::uint8_t *pCiphertextA,
         return;
     }
     
-    RunReadmeSoccerExample();
-    
-    return;
-
-    // Normal launch, the menu and the report launcher all time OldFourToad
-    // alongside the current 256-byte FourToadKernel.
     const NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
     NSString *reportDirectory = nil;
     const BOOL quitWhenDone = [arguments containsObject:@"--benchmark-exit"];
@@ -386,18 +387,12 @@ void PrintStreamAvalanche(const std::uint8_t *pCiphertextA,
             reportDirectory = arguments[++i];
         }
     }
-    if (reportDirectory || quitWhenDone) {
-        if (!reportDirectory) {
-            reportDirectory = [NSTemporaryDirectory() stringByAppendingPathComponent:
-                [@"SoccerKernelBenchmarks-" stringByAppendingString:NSUUID.UUID.UUIDString]];
-        }
+    if (kBenchmarkOnLaunch || reportDirectory || quitWhenDone) {
         [self beginKernelBenchmark:reportDirectory quitWhenDone:quitWhenDone];
         return;
     }
 
-    KernelBenchmarkSet aKernels;
-    QBTests::Execute(aKernels.GetKernels(), 100, 0.1, 0.1);
-
+    RunReadmeSoccerExample();
 }
 
 @end

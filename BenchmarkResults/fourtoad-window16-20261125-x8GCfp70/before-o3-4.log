@@ -1,0 +1,16 @@
+Logical window: 64 bytes | Offsets: same physical offsets as baseline
+
+Mainline kernel speed benchmark
+Prepared entries: 1 (construction and material preparation excluded)
+Block: 1048576 bytes (1.00 MiB) | 1000 measured runs per direction
+Discard: 100 fastest + 100 slowest | Keep: 800 | Untimed warm-ups: 4
+Backend: NEON | Build: optimized | One caller; kernels retain their normal worker usage
+Kernel worker teams start during untimed warm-up.
+Coverage instrumentation: absent
+Reports: BenchmarkResults/fourtoad-window16-20261125-x8GCfp70/before-o3-4
+
+FourToad windows
+Kernel                               Encrypt mean     Decrypt mean
+FourToadKernel                         122.633 us        88.282 us
+
+Finished: 1 kernels. Means include kernel execution only.

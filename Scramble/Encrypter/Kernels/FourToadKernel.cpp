@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstring>
 #include <mutex>
 #include <system_error>
 #include <thread>
@@ -18,230 +19,247 @@
 #if !SOCCER_FOUR_TOAD_USE_NEON && (!defined(IGNORE_SIMD) || !IGNORE_SIMD) && \
     (defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2))
 #define SOCCER_FOUR_TOAD_USE_SSE2 1
-#include <emmintrin.h>
+#include <immintrin.h>
 #else
 #define SOCCER_FOUR_TOAD_USE_SSE2 0
 #endif
 
 namespace {
+using Byte = std::uint8_t;
 constexpr std::size_t kWindowBytes = FourToadKernel::kWindowBytes;
-constexpr std::size_t kKeysPerWindow = kWindowBytes / 4U;
-#if SOCCER_FOUR_TOAD_USE_NEON || SOCCER_FOUR_TOAD_USE_SSE2
-constexpr std::size_t kGroupsPerStep = 16U; // One vector of keys for 64 data bytes.
-#else
-constexpr std::size_t kGroupsPerStep = 1U;
-#endif
-static_assert(kWindowBytes == 256U && kKeysPerWindow == 64U);
-constexpr std::size_t kWorkerCount = 4U;
-// Small inputs can finish on the caller before waking the helper threads pays off.
+constexpr std::size_t kPackedWindowBytes = kWindowBytes / 4;
 constexpr std::size_t kParallelBytes = 64U * 1024U;
+constexpr std::size_t kWorkerCount = 4;
+
 #if SOCCER_FOUR_TOAD_USE_NEON
-constexpr std::size_t kMainlineWindows = FourToadKernel::kBlockBytes / kWindowBytes;
+using Vec = uint8x16_t;
+inline Vec Load(const Byte *p) { return vld1q_u8(p); }
+inline void Store(Byte *p, Vec v) { vst1q_u8(p, v); }
+inline Vec Broadcast(Byte v) { return vdupq_n_u8(v); }
+#elif SOCCER_FOUR_TOAD_USE_SSE2
+// Keep 128-bit vectors in macOS x86 builds, even with AVX2 enabled.
+// Rosetta was faster with this width. Native AVX2 builds elsewhere use 256.
+#if defined(__AVX2__) && !defined(__APPLE__)
+using Vec = __m256i;
+#define TOAD_X86(op) _mm256_##op
+#define TOAD_BITS(op) _mm256_##op##_si256
+#else
+using Vec = __m128i;
+#define TOAD_X86(op) _mm_##op
+#define TOAD_BITS(op) _mm_##op##_si128
+#endif
+inline Vec Load(const Byte *p) { return TOAD_BITS(loadu)(reinterpret_cast<const Vec *>(p)); }
+inline void Store(Byte *p, Vec v) { TOAD_BITS(storeu)(reinterpret_cast<Vec *>(p), v); }
+inline Vec Broadcast(Byte v) { return TOAD_X86(set1_epi8)(static_cast<char>(v)); }
+template<int Shift>
+inline void Exchange(Vec &a, Vec &b, Vec mask) {
+    // Only fields that differ need flipping. The mask also discards bits
+    // shifted across byte boundaries by the 16-bit shift instructions.
+    const auto different = TOAD_BITS(xor)(b, TOAD_X86(srli_epi16)(a, Shift));
+    const auto bits = TOAD_BITS(and)(different, mask);
+    a = TOAD_BITS(xor)(a, TOAD_X86(slli_epi16)(bits, Shift));
+    b = TOAD_BITS(xor)(b, bits);
+}
+#else
+// Portable fallback. Process independent byte lanes using ordinary unsigned
+// arithmetic. memcpy permits unaligned buffers and keeps the native byte order.
+using Vec = std::uint64_t;
+constexpr Vec kOnes = 0x0101010101010101ULL;
+inline Vec Broadcast(Byte v) { return v * kOnes; }
+inline Vec Load(const Byte *p) {
+    Vec v;
+    std::memcpy(&v, p, sizeof(v));
+    return v;
+}
+inline void Store(Byte *p, Vec v) { std::memcpy(p, &v, sizeof(v)); }
 #endif
 
-// Each four-byte group contributes two selected row bits per byte:
-//   [ B3 A3 B2 A2 B1 A1 B0 A0 ]
-// Pack 64 bytes of a window into sixteen key bytes. The row-dependent
-// shifts are prepared once per stage/quarter, outside this helper's calls.
+constexpr std::size_t kWidth = sizeof(Vec);
+static_assert(kPackedWindowBytes % kWidth == 0);
+struct FourVectors {
+    Vec a, b, c, d;
+};
+
+// The scratch buffer stores row pairs. In a group of four vectors,
+// byte i holds pairs from i, i+width, i+2*width and i+3*width.
+// Within a pair row A is the low bit and row B is the high bit.
+struct RowPacker {
 #if SOCCER_FOUR_TOAD_USE_NEON
-inline uint8x16_t PackRowsNEON(const std::uint8_t *pSource,
-                             int8x16_t pShiftA, int8x16_t pShiftB) {
-    const uint8x16_t aWeightsA = {1,4,16,64,1,4,16,64,1,4,16,64,1,4,16,64};
-    const auto aWeightsB = vshlq_n_u8(aWeightsA, 1);
-    const auto aPackGroup = [&](std::size_t pOffset) {
-        const auto aValue = vld1q_u8(pSource + pOffset);
-        return vorrq_u8(vandq_u8(vshlq_u8(aValue, pShiftA), aWeightsA),
-                        vandq_u8(vshlq_u8(aValue, pShiftB), aWeightsB));
+    int8x16_t mShiftA, mShiftB;
+    explicit RowPacker(const FourToadKernel::Stage &s)
+        : mShiftA(vdupq_n_s8(static_cast<std::int8_t>(-static_cast<int>(s.mRowA)))),
+          mShiftB(vdupq_n_s8(static_cast<std::int8_t>(-static_cast<int>(s.mRowB)))) {}
+
+    Vec Pair(Vec v) const {
+        return vsliq_n_u8(vshlq_u8(v, mShiftA), vshlq_u8(v, mShiftB), 1);
+    }
+
+    Vec Pack(FourVectors v) const {
+        // Inserts discard all but the low two bits of each pair.
+        const auto low = vsliq_n_u8(Pair(v.a), Pair(v.b), 2);
+        const auto high = vsliq_n_u8(Pair(v.c), Pair(v.d), 2);
+        return vsliq_n_u8(low, high, 4);
+    }
+#elif SOCCER_FOUR_TOAD_USE_SSE2
+    __m128i mShiftA, mShiftB;
+    explicit RowPacker(const FourToadKernel::Stage &s)
+        : mShiftA(_mm_cvtsi32_si128(static_cast<int>(s.mRowA))),
+          mShiftB(_mm_cvtsi32_si128(static_cast<int>(s.mRowB))) {}
+
+    Vec Pair(Vec v) const {
+        // Mask after shifting 16-bit lanes to discard any neighboring bits.
+        const auto a = TOAD_BITS(and)(TOAD_X86(srl_epi16)(v, mShiftA), Broadcast(1));
+        const auto b = TOAD_BITS(and)(TOAD_X86(srl_epi16)(v, mShiftB), Broadcast(1));
+        return TOAD_BITS(or)(a, TOAD_X86(slli_epi16)(b, 1));
+    }
+
+    Vec Pack(FourVectors v) const {
+        const auto low = TOAD_BITS(or)(Pair(v.a), TOAD_X86(slli_epi16)(Pair(v.b), 2));
+        const auto high = TOAD_BITS(or)(Pair(v.c), TOAD_X86(slli_epi16)(Pair(v.d), 2));
+        return TOAD_BITS(or)(low, TOAD_X86(slli_epi16)(high, 4));
+    }
+#else
+    std::size_t mRowA, mRowB;
+    explicit RowPacker(const FourToadKernel::Stage &s) : mRowA(s.mRowA), mRowB(s.mRowB) {}
+
+    Vec Pair(Vec v) const {
+        return ((v >> mRowA) & kOnes) | (((v >> mRowB) & kOnes) << 1);
+    }
+
+    Vec Pack(FourVectors v) const {
+        return Pair(v.a) | (Pair(v.b) << 2) | (Pair(v.c) << 4) | (Pair(v.d) << 6);
+    }
+#endif
+};
+
+// Input vectors represent four windows. Output vectors represent four
+// groups of consecutive byte offsets.
+// Each output byte has the pairs from windows A, B, C, D at shifts 0, 2, 4, 6.
+// First exchange nibbles between A/C and B/D, then exchange two-bit fields.
+inline FourVectors Transpose(Vec a, Vec b, Vec c, Vec d) {
+#if SOCCER_FOUR_TOAD_USE_NEON
+    const auto even = Broadcast(0x33);
+    const auto ac01 = vsliq_n_u8(a, c, 4);
+    const auto ac23 = vsriq_n_u8(c, a, 4);
+    const auto bd01 = vsliq_n_u8(b, d, 4);
+    const auto bd23 = vsriq_n_u8(d, b, 4);
+    return {vbslq_u8(even, ac01, vshlq_n_u8(bd01, 2)),
+            vbslq_u8(even, vshrq_n_u8(ac01, 2), bd01),
+            vbslq_u8(even, ac23, vshlq_n_u8(bd23, 2)),
+            vbslq_u8(even, vshrq_n_u8(ac23, 2), bd23)};
+#elif SOCCER_FOUR_TOAD_USE_SSE2
+    Exchange<4>(a, c, Broadcast(0x0F));
+    Exchange<4>(b, d, Broadcast(0x0F));
+    Exchange<2>(a, b, Broadcast(0x33));
+    Exchange<2>(c, d, Broadcast(0x33));
+    return {a, b, c, d};
+#else
+    const auto word = [&](unsigned shift) {
+        const Vec pairs = 3 * kOnes;
+        return ((a >> shift) & pairs) | (((b >> shift) & pairs) << 2) |
+               (((c >> shift) & pairs) << 4) | (((d >> shift) & pairs) << 6);
     };
-    return vpaddq_u8(vpaddq_u8(aPackGroup(0U), aPackGroup(16U)),
-                     vpaddq_u8(aPackGroup(32U), aPackGroup(48U)));
+    return {word(0), word(2), word(4), word(6)};
+#endif
 }
 
-// Transform already holds bytes 0,4,8,... in val[0], bytes 1,5,9,... in
-// val[1], etc. Pack the NEXT stage's row bits directly from those registers,
-// avoiding another read/deinterleave of the just-written 64 output bytes.
-inline uint8x16_t PackRowsFromLanes(const uint8x16x4_t &pValues,
-                                  int8x16_t pShiftA, int8x16_t pShiftB) {
-    const auto aPair = [&](uint8x16_t pValue) {
-        const auto a = vshlq_u8(pValue, pShiftA);
-        const auto b = vshlq_u8(pValue, pShiftB);
-        return vsliq_n_u8(a, b, 1);
-    };
-    // Each pair contributes its low two bits. Joining pairs into nibbles,
-    // then nibbles into bytes, discards all unused upper bits.
-    const auto aLow = vsliq_n_u8(aPair(pValues.val[0]), aPair(pValues.val[1]), 2);
-    const auto aHigh = vsliq_n_u8(aPair(pValues.val[2]), aPair(pValues.val[3]), 2);
-    return vsliq_n_u8(aLow, aHigh, 4);
-}
+// A true gate gives an all-ones byte. XOR first, then clear the two gate
+// positions. Ones in the current byte pass carries, zeros pass borrows.
+template<bool Inverse>
+inline Vec Change(Vec value, Vec word, Vec mask, [[maybe_unused]] const RowPacker &rows) {
+#if SOCCER_FOUR_TOAD_USE_NEON
+    const auto gate = vceqq_u8(vandq_u8(word, mask), mask);
+    const auto key = vbicq_u8(veorq_u8(word, gate), mask);
+    const auto changed = Inverse ? vsubq_u8(vbicq_u8(value, mask), key)
+                                 : vaddq_u8(vorrq_u8(value, mask), key);
+    return vbslq_u8(mask, value, changed);
 #elif SOCCER_FOUR_TOAD_USE_SSE2
-inline __m128i PackRowsSSE2(const std::uint8_t *pSource,
-                          __m128i pShiftA, __m128i pShiftB) {
-    const auto aOnes = _mm_set1_epi8(1);
-    const auto aPackGroup = [&](std::size_t pOffset) {
-        const auto aValue = _mm_loadu_si128(reinterpret_cast<const __m128i *>(pSource + pOffset));
-        auto aBits = _mm_or_si128(_mm_and_si128(_mm_srl_epi16(aValue, pShiftA), aOnes),
-            _mm_slli_epi16(_mm_and_si128(_mm_srl_epi16(aValue, pShiftB), aOnes), 1));
-        aBits = _mm_or_si128(aBits, _mm_srli_epi32(aBits, 6));
-        aBits = _mm_or_si128(aBits, _mm_srli_epi32(aBits, 12));
-        return _mm_and_si128(aBits, _mm_set1_epi32(255));
-    };
-    return _mm_packus_epi16(_mm_packs_epi32(aPackGroup(0U), aPackGroup(16U)),
-                            _mm_packs_epi32(aPackGroup(32U), aPackGroup(48U)));
+    const auto gate = TOAD_X86(cmpeq_epi8)(TOAD_BITS(and)(word, mask), mask);
+    const auto key = TOAD_BITS(andnot)(mask, TOAD_BITS(xor)(word, gate));
+    const auto changed = Inverse ? TOAD_X86(sub_epi8)(TOAD_BITS(andnot)(mask, value), key)
+                                 : TOAD_X86(add_epi8)(TOAD_BITS(or)(value, mask), key);
+    return TOAD_BITS(or)(TOAD_BITS(and)(mask, value), TOAD_BITS(andnot)(mask, changed));
+#else
+    constexpr Vec high = 0x80 * kOnes;
+    constexpr Vec low = ~high;
+    // Expand one AND result per byte to 0x00 or 0xFF in that byte.
+    const Vec both = (word >> rows.mRowA) & (word >> rows.mRowB) & kOnes;
+    const Vec gate = both * 255;
+    const Vec key = (word ^ gate) & ~mask;
+    const Vec base = Inverse ? (value & ~mask) : (value | mask);
+    // Reserve bit 7 to contain carry or borrow, then restore its contribution.
+    const Vec changed = Inverse ? (((base | high) - (key & low)) ^ (~(base ^ key) & high))
+                                : (((base & low) + (key & low)) ^ ((base ^ key) & high));
+    return (value & mask) | (changed & ~mask);
+#endif
 }
+
+#if SOCCER_FOUR_TOAD_USE_SSE2
+#undef TOAD_X86
+#undef TOAD_BITS
 #endif
 
 struct StagePlan {
-    FourToadKernel::Stage mStage;
-    std::uint8_t mProtected;
-    std::uint8_t mLowestWritable;
+    std::array<std::size_t, 4> mRotations;
+    RowPacker mPacker;
+    Vec mMask;
 
-    explicit StagePlan(const FourToadKernel::Stage &pStage, std::size_t pWindowCount)
-        : mStage(pStage) {
-        for (auto &aRotation : mStage.mWindowRotations) {
+    StagePlan(const FourToadKernel::Stage &pStage, std::size_t pWindowCount)
+        : mRotations(pStage.mWindowRotations), mPacker(pStage),
+          mMask(Broadcast(static_cast<Byte>((1U << pStage.mRowA) | (1U << pStage.mRowB)))) {
+        for (auto &aRotation : mRotations) {
             aRotation %= pWindowCount;
         }
-        mProtected = static_cast<std::uint8_t>((1U << pStage.mRowA) | (1U << pStage.mRowB));
-        const auto aWritable = static_cast<std::uint8_t>(~mProtected);
-        mLowestWritable = static_cast<std::uint8_t>(aWritable & (0U - aWritable));
     }
 
-#if !SOCCER_FOUR_TOAD_USE_NEON && !SOCCER_FOUR_TOAD_USE_SSE2
-    void PackWindow(const std::uint8_t *pSource, std::uint8_t *pDestination) const {
-        for (std::size_t aGroup = 0U; aGroup < kKeysPerWindow; ++aGroup) {
-            unsigned aPacked = 0U;
-            for (unsigned aByte = 0U; aByte < 4U; ++aByte) {
-                const auto aValue = pSource[4U * aGroup + aByte];
-                aPacked |= ((aValue >> mStage.mRowA) & 1U) << (2U * aByte);
-                aPacked |= ((aValue >> mStage.mRowB) & 1U) << (2U * aByte + 1U);
-            }
-            if ((aPacked & mProtected) == mProtected) {
-                aPacked ^= mLowestWritable;
-            }
-            pDestination[aGroup] = static_cast<std::uint8_t>(aPacked & ~mProtected);
+    void PackRows(const Byte *pInput, Byte *pPairs, std::size_t pBegin, std::size_t pEnd) const {
+        const auto aPacker = mPacker;
+        for (auto i = pBegin * kWindowBytes; i < pEnd * kWindowBytes; i += 4 * kWidth) {
+            const auto *p = pInput + i;
+            Store(pPairs + i / 4, aPacker.Pack({Load(p), Load(p + kWidth),
+                                               Load(p + 2 * kWidth), Load(p + 3 * kWidth)}));
         }
     }
-#endif
 
-    void PackKeys(const std::uint8_t *pInput, std::uint8_t *pKeys,
-                  std::size_t pBegin, std::size_t pEnd) const {
-#if SOCCER_FOUR_TOAD_USE_NEON
-        const int8x16_t aPositions = {0,2,4,6,0,2,4,6,0,2,4,6,0,2,4,6};
-        const auto aShiftA = vsubq_s8(aPositions, vdupq_n_s8(mStage.mRowA));
-        const auto aShiftB = vsubq_s8(vaddq_s8(aPositions, vdupq_n_s8(1)), vdupq_n_s8(mStage.mRowB));
-        const auto aMask = vdupq_n_u8(mProtected);
-        const auto aLowest = vdupq_n_u8(mLowestWritable);
-#elif SOCCER_FOUR_TOAD_USE_SSE2
-        const auto aShiftA = _mm_cvtsi32_si128(static_cast<int>(mStage.mRowA));
-        const auto aShiftB = _mm_cvtsi32_si128(static_cast<int>(mStage.mRowB));
-        const auto aMask = _mm_set1_epi8(static_cast<char>(mProtected));
-        const auto aLowest = _mm_set1_epi8(static_cast<char>(mLowestWritable));
-#endif
-#if SOCCER_FOUR_TOAD_USE_NEON || SOCCER_FOUR_TOAD_USE_SSE2
-        for (std::size_t aGroup = pBegin * kKeysPerWindow; aGroup < pEnd * kKeysPerWindow; aGroup += kGroupsPerStep) {
-            const auto *aSource = pInput + 4U * aGroup;
-            auto *aDestination = pKeys + aGroup;
-            // All four offset reads need the same gate. Compute it once, before storing.
-#if SOCCER_FOUR_TOAD_USE_NEON
-            const auto aPacked = PackRowsNEON(aSource, aShiftA, aShiftB);
-            const auto aGate = vceqq_u8(vandq_u8(aPacked, aMask), aMask);
-            vst1q_u8(aDestination, vbicq_u8(veorq_u8(aPacked, vandq_u8(aGate, aLowest)), aMask));
-#elif SOCCER_FOUR_TOAD_USE_SSE2
-            const auto aPacked = PackRowsSSE2(aSource, aShiftA, aShiftB);
-            const auto aGate = _mm_cmpeq_epi8(_mm_and_si128(aPacked, aMask), aMask);
-            const auto aKey = _mm_andnot_si128(aMask, _mm_xor_si128(aPacked, _mm_and_si128(aGate, aLowest)));
-            _mm_storeu_si128(reinterpret_cast<__m128i *>(aDestination), aKey);
-#endif
-        }
-#else
-        for (std::size_t aWindow = pBegin; aWindow < pEnd; ++aWindow) {
-            PackWindow(pInput + kWindowBytes * aWindow, pKeys + kKeysPerWindow * aWindow);
-        }
-#endif
-    }
-
-    template<bool Inverse, bool PackNext = false>
-    void Transform(const std::uint8_t *pInput, std::uint8_t *pOutput, const std::uint8_t *pKeys,
+    template<bool Inverse, bool PackNext>
+    void Transform(const Byte *pInput, Byte *pOutput, const Byte *pPairs,
                    std::size_t pWindowCount, std::size_t pBegin, std::size_t pEnd,
-                   [[maybe_unused]] const StagePlan *pNextStage = nullptr,
-                   [[maybe_unused]] std::uint8_t *pNextKeys = nullptr) const {
-#if SOCCER_FOUR_TOAD_USE_NEON
-        // The false specialization eliminates all next-stage setup and writes.
-        const auto aNextShiftA = vdupq_n_s8(PackNext ? -static_cast<int>(pNextStage->mStage.mRowA) : 0);
-        const auto aNextShiftB = vdupq_n_s8(PackNext ? -static_cast<int>(pNextStage->mStage.mRowB) : 0);
-        const auto aNextMask = vdupq_n_u8(PackNext ? pNextStage->mProtected : 0U);
-        const auto aNextLowest = vdupq_n_u8(PackNext ? pNextStage->mLowestWritable : 0U);
-#endif
-        auto aSamples = mStage.mWindowRotations;
+                   const RowPacker *pNext = nullptr, Byte *pNextPairs = nullptr) const {
+        const auto aMask = mMask;
+        const auto aPacker = mPacker;
+        const auto aNextPacker = PackNext ? *pNext : mPacker;
+        auto aSamples = mRotations;
         for (auto &aSample : aSamples) {
             aSample = (aSample + pBegin) % pWindowCount;
         }
-        // Each offset wraps only once. Keep modulo out of the inner loop.
+
+        // Process contiguous runs up to the next wrap of any source window.
         while (pBegin < pEnd) {
             auto aCount = pEnd - pBegin;
             for (auto aSample : aSamples) {
                 aCount = std::min(aCount, pWindowCount - aSample);
             }
-#if SOCCER_FOUR_TOAD_USE_NEON
-            const auto aMask = vdupq_n_u8(mProtected);
-#elif SOCCER_FOUR_TOAD_USE_SSE2
-            const auto aMask = _mm_set1_epi8(static_cast<char>(mProtected));
-#endif
-            // The rotations stay fixed across this run of windows. All four key streams
-            // advance one key per four data bytes until the first stream wraps.
-            for (std::size_t aGroup = 0U; aGroup < aCount * kKeysPerWindow; aGroup += kGroupsPerStep) {
-                const auto aByteOffset = kWindowBytes * pBegin + 4U * aGroup;
-                const auto *aSource = pInput + aByteOffset;
-                auto *aDestination = pOutput + aByteOffset;
-#if SOCCER_FOUR_TOAD_USE_NEON
-                auto aValues = vld4q_u8(aSource);
-                // Dynamic val[lane] indexing spills all four vectors at -Os.
-                // Keep the four lanes in registers even in size-optimized builds.
-#if defined(__clang__)
-#pragma clang loop unroll(full)
-#endif
-                for (std::size_t aLane = 0; aLane < 4; ++aLane) {
-                    const auto aKey = vld1q_u8(pKeys + kKeysPerWindow * aSamples[aLane] + aGroup);
-                    const auto aValue = aValues.val[aLane];
-                    const auto aChanged = Inverse ? vsubq_u8(vbicq_u8(aValue, aMask), aKey)
-                                                  : vaddq_u8(vorrq_u8(aValue, aMask), aKey);
-                    aValues.val[aLane] = vbslq_u8(aMask, aValue, aChanged);
-                }
-                vst4q_u8(aDestination, aValues);
+            const auto *aA = pPairs + aSamples[0] * kPackedWindowBytes;
+            const auto *aB = pPairs + aSamples[1] * kPackedWindowBytes;
+            const auto *aC = pPairs + aSamples[2] * kPackedWindowBytes;
+            const auto *aD = pPairs + aSamples[3] * kPackedWindowBytes;
+            for (std::size_t i = 0; i < aCount * kPackedWindowBytes; i += kWidth) {
+                const auto aWords = Transpose(Load(aA + i), Load(aB + i), Load(aC + i), Load(aD + i));
+                const auto aOffset = pBegin * kPackedWindowBytes + i;
+                const auto *aSource = pInput + 4 * aOffset;
+                auto *aDestination = pOutput + 4 * aOffset;
+                const FourVectors aValues{
+                    Change<Inverse>(Load(aSource), aWords.a, aMask, aPacker),
+                    Change<Inverse>(Load(aSource + kWidth), aWords.b, aMask, aPacker),
+                    Change<Inverse>(Load(aSource + 2 * kWidth), aWords.c, aMask, aPacker),
+                    Change<Inverse>(Load(aSource + 3 * kWidth), aWords.d, aMask, aPacker)};
+                Store(aDestination, aValues.a);
+                Store(aDestination + kWidth, aValues.b);
+                Store(aDestination + 2 * kWidth, aValues.c);
+                Store(aDestination + 3 * kWidth, aValues.d);
                 if constexpr (PackNext) {
-                    const auto aPacked = PackRowsFromLanes(aValues, aNextShiftA, aNextShiftB);
-                    const auto aGate = vceqq_u8(vandq_u8(aPacked, aNextMask), aNextMask);
-                    const auto aKey = vbicq_u8(veorq_u8(aPacked, vandq_u8(aGate, aNextLowest)), aNextMask);
-                    vst1q_u8(pNextKeys + kKeysPerWindow * pBegin + aGroup, aKey);
+                    Store(pNextPairs + aOffset, aNextPacker.Pack(aValues));
                 }
-#elif SOCCER_FOUR_TOAD_USE_SSE2
-                __m128i aKeys[4];
-                for (std::size_t aLane = 0; aLane < 4; ++aLane) {
-                    const auto *aKey = pKeys + kKeysPerWindow * aSamples[aLane] + aGroup;
-                    aKeys[aLane] = _mm_loadu_si128(reinterpret_cast<const __m128i *>(aKey));
-                }
-                const auto aLowAB = _mm_unpacklo_epi8(aKeys[0], aKeys[1]);
-                const auto aLowCD = _mm_unpacklo_epi8(aKeys[2], aKeys[3]);
-                const auto aHighAB = _mm_unpackhi_epi8(aKeys[0], aKeys[1]);
-                const auto aHighCD = _mm_unpackhi_epi8(aKeys[2], aKeys[3]);
-                const __m128i aInterleaved[] = {_mm_unpacklo_epi16(aLowAB, aLowCD), _mm_unpackhi_epi16(aLowAB, aLowCD),
-                                                _mm_unpacklo_epi16(aHighAB, aHighCD), _mm_unpackhi_epi16(aHighAB, aHighCD)};
-                for (std::size_t aLane = 0; aLane < 4; ++aLane) {
-                    const auto aValue = _mm_loadu_si128(reinterpret_cast<const __m128i *>(aSource + 16 * aLane));
-                    const auto aChanged = Inverse ? _mm_sub_epi8(_mm_andnot_si128(aMask, aValue), aInterleaved[aLane])
-                                                  : _mm_add_epi8(_mm_or_si128(aMask, aValue), aInterleaved[aLane]);
-                    const auto aResult = _mm_or_si128(_mm_and_si128(aMask, aValue), _mm_andnot_si128(aMask, aChanged));
-                    _mm_storeu_si128(reinterpret_cast<__m128i *>(aDestination + 16 * aLane), aResult);
-                }
-#else
-                for (std::size_t aLane = 0U; aLane < 4U; ++aLane) {
-                    const auto aKey = pKeys[kKeysPerWindow * aSamples[aLane] + aGroup];
-                    const auto aValue = aSource[aLane];
-                    const auto aChanged = Inverse ? (aValue & ~mProtected) - aKey
-                                                  : (aValue | mProtected) + aKey;
-                    aDestination[aLane] = static_cast<std::uint8_t>(
-                        (aValue & mProtected) | (aChanged & ~mProtected));
-                }
-#endif
             }
             pBegin += aCount;
             for (auto &aSample : aSamples) {
@@ -254,10 +272,9 @@ struct StagePlan {
     }
 };
 
-// Reused for packing, transforming, and returning the completed job.
-// Each arriving quarter publishes its writes to the next arrival. The last
-// publishes all four quarters to the peers waiting for the phase to advance.
-class QuarterBarrier {
+// The final arrival publishes the entire stage. Keep the count off the
+// cache line polled by readers and only sleep if the wait is prolonged.
+class StageBarrier {
 public:
     void Wait() {
         const auto aPhase = mPhase.load(std::memory_order_relaxed);
@@ -266,100 +283,76 @@ public:
             mPhase.fetch_add(1, std::memory_order_release);
             mPhase.notify_all();
         } else {
+            constexpr unsigned kSpinLimit = 24000;
+            for (unsigned i = 0; i < kSpinLimit; ++i) {
+                if (mPhase.load(std::memory_order_acquire) != aPhase) {
+                    return;
+                }
+            }
             mPhase.wait(aPhase, std::memory_order_acquire);
         }
     }
 
 private:
-    std::atomic<unsigned> mRemaining{kWorkerCount};
-    std::atomic<unsigned> mPhase{0};
+    alignas(128) std::atomic<unsigned> mRemaining{kWorkerCount};
+    alignas(128) std::atomic<unsigned> mPhase{0};
 };
 
 struct FourToadKernelJob {
     const std::array<StagePlan, 4> &mStages;
-    const std::uint8_t *mSource;
-    std::uint8_t *mDestination;
-    std::uint8_t *mPackedKeys;
+    const Byte *mSource;
+    Byte *mDestination;
+    Byte *mPairs;
     std::size_t mWindowCount;
     bool mInverse;
-    std::uint8_t *mNextPackedKeys = nullptr;
+    Byte *mNextPairs = nullptr;
 
-#if SOCCER_FOUR_TOAD_USE_NEON
     template<bool Inverse>
-    void RunPipelined(std::size_t pQuarter, QuarterBarrier *pBarrier) const {
-        constexpr auto kQuarterWindows = kMainlineWindows / kWorkerCount;
-        const auto aBegin = kQuarterWindows * pQuarter;
-        const auto aEnd = aBegin + kQuarterWindows;
-        auto *aKeys = mPackedKeys;
-        auto *aNextKeys = mNextPackedKeys;
+    void RunStages(std::size_t pWorker, StageBarrier *pBarrier) const {
+        // Divide the endpoints separately so uneven partitions keep every window.
+        const auto aBegin = pBarrier ? mWindowCount * pWorker / kWorkerCount : 0;
+        const auto aEnd = pBarrier ? mWindowCount * (pWorker + 1) / kWorkerCount : mWindowCount;
         const auto *aInput = mSource;
-        mStages[Inverse ? 3U : 0U].PackKeys(aInput, aKeys, aBegin, aEnd);
-        pBarrier->Wait();
-        for (std::size_t aStep = 0U; aStep < mStages.size(); ++aStep) {
-            const auto aStageIndex = Inverse ? 3U - aStep : aStep;
-            const auto &aStage = mStages[aStageIndex];
-            if (aStep + 1U < mStages.size()) {
-                const auto &aNextStage = mStages[Inverse ? aStageIndex - 1U : aStageIndex + 1U];
-                aStage.Transform<Inverse, true>(aInput, mDestination, aKeys, kMainlineWindows,
-                                               aBegin, aEnd, &aNextStage, aNextKeys);
-                // Publish all next-stage keys AND finish all current-key reads.
-                // Two distinct buffers prevent overwrite of keys still in use.
-                pBarrier->Wait();
-                std::swap(aKeys, aNextKeys);
-            } else {
-                aStage.Transform<Inverse>(aInput, mDestination, aKeys, kMainlineWindows, aBegin, aEnd);
-            }
-            aInput = mDestination;
-        }
-    }
-#endif
+        auto *aPairs = mPairs;
+        auto *aNextPairs = mNextPairs;
 
-    template<bool Parallel, bool Inverse>
-    void RunStages(std::size_t pQuarter, QuarterBarrier *pBarrier) const {
-        const std::size_t aBegin = Parallel ? mWindowCount * pQuarter / kWorkerCount : 0;
-        const std::size_t aEnd = Parallel ? mWindowCount * (pQuarter + 1) / kWorkerCount : mWindowCount;
-        const auto *aInput = mSource;
         for (std::size_t aStep = 0; aStep < mStages.size(); ++aStep) {
-            const auto &aStage = mStages[Inverse ? mStages.size() - 1 - aStep : aStep];
-            aStage.PackKeys(aInput, mPackedKeys, aBegin, aEnd);
-            if constexpr (Parallel) {
-                pBarrier->Wait();
-            }
-            aStage.Transform<Inverse>(aInput, mDestination, mPackedKeys, mWindowCount, aBegin, aEnd);
-            // Peers can still be reading our keys. Finish before reusing the cache.
-            if constexpr (Parallel) {
-                if (aStep + 1 < mStages.size()) {
+            const auto aIndex = Inverse ? mStages.size() - 1 - aStep : aStep;
+            const auto &aStage = mStages[aIndex];
+            const bool aHasNext = aStep + 1 < mStages.size();
+            if (aStep == 0 || !aNextPairs) {
+                aStage.PackRows(aInput, aPairs, aBegin, aEnd);
+                if (pBarrier) {
                     pBarrier->Wait();
                 }
             }
+            if (aNextPairs && aHasNext) {
+                // Pack the next rows from this stage's result, never from the
+                // original block. Distinct buffers keep current reads stable.
+                const auto &aNext = mStages[Inverse ? aIndex - 1 : aIndex + 1];
+                aStage.Transform<Inverse, true>(aInput, mDestination, aPairs, mWindowCount,
+                                               aBegin, aEnd, &aNext.mPacker, aNextPairs);
+                std::swap(aPairs, aNextPairs);
+            } else {
+                aStage.Transform<Inverse, false>(aInput, mDestination, aPairs, mWindowCount, aBegin, aEnd);
+            }
+            if (pBarrier && aHasNext) {
+                pBarrier->Wait();
+            }
             aInput = mDestination;
         }
     }
 
-    template<bool Parallel>
-    void Run(std::size_t pQuarter, QuarterBarrier *pBarrier) const {
-#if SOCCER_FOUR_TOAD_USE_NEON
-        if constexpr (Parallel) {
-            if (mNextPackedKeys) {
-                if (mInverse) {
-                    RunPipelined<true>(pQuarter, pBarrier);
-                } else {
-                    RunPipelined<false>(pQuarter, pBarrier);
-                }
-                return;
-            }
-        }
-#endif
+    void Run(std::size_t pWorker, StageBarrier *pBarrier) const {
         if (mInverse) {
-            RunStages<Parallel, true>(pQuarter, pBarrier);
+            RunStages<true>(pWorker, pBarrier);
         } else {
-            RunStages<Parallel, false>(pQuarter, pBarrier);
+            RunStages<false>(pWorker, pBarrier);
         }
     }
 };
 
-// One team serves all eight layers. Helpers sleep between jobs, and the caller
-// does one quarter itself. Only the published job refers to cipher buffers.
+// One team serves all four stages. The caller owns one partition.
 class FourToadKernelWorkers {
 public:
     FourToadKernelWorkers() {
@@ -369,7 +362,7 @@ public:
             }
             mAvailable = true;
         } catch (const std::system_error &) {
-            Stop(); // A partially created team must never enter the four-party barrier.
+            Stop(); // A partial team cannot enter the barrier.
         }
     }
 
@@ -377,25 +370,35 @@ public:
 
     void Run(const FourToadKernelJob &pJob) {
         if (!mAvailable) {
-            pJob.Run<false>(0, nullptr);
+            pJob.Run(0, nullptr);
             return;
         }
         const std::lock_guard aLock(mSubmission);
         auto aJob = pJob;
-#if SOCCER_FOUR_TOAD_USE_NEON
-        if (aJob.mWindowCount == kMainlineWindows) {
-            aJob.mNextPackedKeys = mPipelineKeys.data();
+        if (aJob.mWindowCount <= mPipelinePairs.size() / kPackedWindowBytes) {
+            aJob.mNextPairs = mPipelinePairs.data();
         }
-#endif
         mJob = &aJob;
         WakeWorkers();
-        aJob.Run<true>(0, &mBarrier);
+        aJob.Run(0, &mBarrier);
         mBarrier.Wait(); // All helpers have finished using pJob.
         mJob = nullptr;
     }
 
+    static void ZeroPackedKeys(std::span<std::uint8_t> pPackedKeys) {
+        const std::lock_guard aLock(mSubmission);
+
+        for (volatile std::uint8_t &aByte : pPackedKeys) {
+            aByte = 0U;
+        }
+
+        for (volatile std::uint8_t &aByte : mPipelinePairs) {
+            aByte = 0U;
+        }
+    }
+
 private:
-    void WorkerLoop(std::size_t pQuarter) {
+    void WorkerLoop(std::size_t pWorker) {
         unsigned aGeneration = 0;
         for (;;) {
             mGeneration.wait(aGeneration);
@@ -404,7 +407,7 @@ private:
             if (!aJob) {
                 return;
             }
-            aJob->Run<true>(pQuarter, &mBarrier);
+            aJob->Run(pWorker, &mBarrier);
             mBarrier.Wait();
         }
     }
@@ -425,12 +428,11 @@ private:
     }
 
     std::array<std::thread, kWorkerCount - 1> mThreads;
-#if SOCCER_FOUR_TOAD_USE_NEON
-    alignas(64) std::array<std::uint8_t, FourToadKernel::kBlockBytes / 4U> mPipelineKeys;
-#endif
+    alignas(128) inline static std::array<std::uint8_t, FourToadKernel::kBlockBytes / 4U> mPipelinePairs{};
     std::atomic<unsigned> mGeneration{0};
-    QuarterBarrier mBarrier;
-    std::mutex mSubmission;
+    StageBarrier mBarrier;
+    inline static std::mutex mSubmission;
+
     const FourToadKernelJob *mJob = nullptr;
     bool mAvailable = false;
 };
@@ -498,7 +500,7 @@ bool FourToadKernel::Apply(bool pInverse, const std::uint8_t *pSource, std::uint
                                StagePlan(mStages[2], aWindows), StagePlan(mStages[3], aWindows)};
     const FourToadKernelJob aJob{aPlans, pSource, pDestination, mPackedKeys.data(), aWindows, pInverse};
     if (pLength < kParallelBytes) {
-        aJob.Run<false>(0, nullptr);
+        aJob.Run(0, nullptr);
     } else {
         static FourToadKernelWorkers aWorkers;
         aWorkers.Run(aJob);
@@ -508,6 +510,7 @@ bool FourToadKernel::Apply(bool pInverse, const std::uint8_t *pSource, std::uint
 }
 
 void FourToadKernel::Zero() {
+    FourToadKernelWorkers::ZeroPackedKeys(mPackedKeys);
     mStages = {};
     mPackedKeys = {};
 }

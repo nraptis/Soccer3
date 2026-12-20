@@ -17,15 +17,18 @@ public:
     struct Stage {
         std::size_t mRowA;
         std::size_t mRowB;
-        // Relative offsets in whole 256-byte windows, wrapping around the block.
+        // Read the same byte position in all four rotated 256-byte windows.
+        // Pack each row pair at shifts 0, 2, 4, 6 in rotation order.
         std::array<std::size_t, 4> mWindowRotations;
     };
 
     // The caller provides length/4 bytes of non-overlapping scratch, reusable
     // between sequential calls. The intermediate stages update the destination.
     // Nonzero lengths must be multiples of 256 bytes.
-    // At 1 MiB, the worker team also owns a second packed-key buffer so it can
-    // prepare the following stage's keys while writing the current stage.
+    // The team can prepare the next stage's row pairs while writing the
+    // current result, using a second internal buffer for blocks up to 1 MiB.
+    // Both gate bits set in the sampled word invert all six writable bits.
+    // This four-window format is incompatible with the earlier grouped format.
     FourToadKernel(Stage pFirst, Stage pSecond, Stage pThird, Stage pFourth,
              std::span<std::uint8_t> pPackedKeys);
 
@@ -41,7 +44,6 @@ public:
                     KernelErrorCode *pErrorCode) const override;
     void Zero() override;
 
-private:
     bool Apply(bool pInverse, const std::uint8_t *pSource, std::uint8_t *pDestination,
                std::size_t pLength, KernelErrorCode *pErrorCode) const;
 

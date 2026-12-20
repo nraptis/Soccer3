@@ -218,7 +218,7 @@ std::string ToString(T **pList, std::size_t pCount) {
         std::uint32_t aAckWord = 0xFF00FF00;
         
         std::atomic<bool> aCancelled{false};
-        if (!Soccer3::AttemptSeed_Encrypt(EncryptionStrength::kNormal, aPassword, 10, aNonce, &aAckWord,0,&aCancelled)) {
+        if (!Soccer3::AttemptSeed_Encrypt(EncryptionStrength::kStrong, aPassword, 10, aNonce, &aAckWord,0,&aCancelled)) {
             XCTFail("test_MEW_strong_100: failed seed encrypt.");
             return;
         }

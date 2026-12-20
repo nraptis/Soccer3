@@ -258,91 +258,91 @@ static bool ContainsWindowIdentifier(const Soccer3::WindowSeedIdentifier *pList,
 }
 
 - (void)test_Prelude {
-     self.continueAfterFailure = YES;
-     const std::size_t aMinimumByteRichness = 512U;
-     const char *const aStrengthNames[] = {"Weak", "Normal", "Strong"};
-
-     std::vector<EncryptionStrength> aStrengthList;
-     aStrengthList.push_back(EncryptionStrength::kWeak);
-     aStrengthList.push_back(EncryptionStrength::kNormal);
-     aStrengthList.push_back(EncryptionStrength::kStrong);
-     
-     for (std::size_t aStrengthIndex=0; aStrengthIndex<aStrengthList.size(); aStrengthIndex++) {
-         EncryptionStrength aStrength = aStrengthList[aStrengthIndex];
-         const char *aStrengthName = aStrengthNames[static_cast<std::size_t>(aStrength)];
-         
-         Soccer3::Zero();
-         
-         SoccerSnapshotter::ExpandersSnapshot();
-         SoccerSnapshotter::MaterialsSnapshot();
-         SoccerSnapshotter::WorkSpacesSnapshot();
-         
-         Soccer3::mStrength = aStrength;
-     
-         Soccer3::InitializeWindowSeedIdentifiers(aStrength);
-         
-         std::uint64_t aIngress = 0xE025CAEA83AB99CFULL;
-         std::uint64_t aCarry = 0x6530BC4A53A443B8ULL;
-         std::uint64_t aWandererA = 0x4E06885276D20E3DULL;
-         std::uint64_t aWandererB = 0xEBF1E1AB6DF26920ULL;
-         std::uint64_t aWandererC = 0x99478E05E833FBB1ULL;
-         std::uint64_t aWandererD = 0x73A9F7B5B01778B2ULL;
-         std::uint64_t aWandererE = 0xB9AB363EA936D1EDULL;
-         std::uint64_t aWandererF = 0x847430D62AD62F79ULL;
-         std::uint64_t aWandererG = 0x0D6FE89E3169B0E1ULL;
-         std::uint64_t aWandererH = 0xD22934C37E3EE9B7ULL;
-         std::uint64_t aWandererI = 0x648E293C4DCD6ED1ULL;
-         std::uint64_t aWandererJ = 0xA31C40A884CAD927ULL;
-         std::uint64_t aWandererK = 0x183169CC43C8BCE3ULL;
-         
-         // Chapter I - Prelude
-         std::uint8_t aPassword[] = {0x41U};
-         const std::uint64_t aNonce = 1U;
-         Soccer3::SeedPrelude(aPassword, sizeof(aPassword), aNonce, ARX_STATE_VARS);
-         
-         // The starter overwrites SOCCER_SCRATCH_WORKER_A in place. SOCCER_PRELUDE_RAND names that final output.
-         const std::size_t aOutputRichness = LaneTool::ByteRichness(Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
-         printf("test_Prelude [%s] final output mCollapseLaneB byte richness = %zu (minimum %zu)\n",
-                aStrengthName, aOutputRichness, aMinimumByteRichness);
-         XCTAssertGreaterThanOrEqual(aOutputRichness, aMinimumByteRichness,
-                                     @"test_Prelude [%s] final output mCollapseLaneB byte richness was %zu, expected at least %zu.",
-                                     aStrengthName, aOutputRichness, aMinimumByteRichness);
-
-         XCTAssertTrue(SanityCheckExpanders(), @"mExpanders is missing an expected expander after SeedPrelude.");
-         XCTAssertTrue(SanityCheckMaterials(), @"mMaterials is missing an expected material after SeedPrelude.");
-         XCTAssertTrue(SanityCheckWorkSpaces(), @"mWorkSpaces is missing an expected workspace after SeedPrelude.");
-         
-         if (!SoccerSnapshotter::ExpandersAllUnique()) {
-             XCTFail(@"test_Prelude [%s] mExpanders contains a null or duplicate pointer after SeedPrelude.", aStrengthName);
-             return;
-         }
-         
-         if (!SoccerSnapshotter::ExpandersDidChange(12)) {
-             XCTFail(@"test_Prelude [%s] fewer than 12 of 16 mExpanders slots changed after SeedPrelude.", aStrengthName);
-             return;
-         }
-         
-         if (!SoccerSnapshotter::WorkSpacesAllUnique()) {
-             XCTFail(@"test_Prelude [%s] mWorkSpaces contains a null or duplicate pointer after SeedPrelude.", aStrengthName);
-             return;
-         }
-         
-         if (!SoccerSnapshotter::WorkSpacesDidChange(12)) {
-             XCTFail(@"test_Prelude [%s] fewer than 12 of 16 mWorkSpaces slots changed after SeedPrelude.", aStrengthName);
-             return;
-         }
-         
-         if (!SoccerSnapshotter::MaterialsAllUnique()) {
-             XCTFail(@"test_Prelude [%s] mMaterials contains a null or duplicate pointer after SeedPrelude.", aStrengthName);
-             return;
-         }
-         
-         if (!SoccerSnapshotter::MaterialsDidChange(12)) {
-             XCTFail(@"test_Prelude [%s] fewer than 12 of 16 mMaterials slots changed after SeedPrelude.", aStrengthName);
-             return;
-         }
-         
-     }
+    self.continueAfterFailure = YES;
+    const std::size_t aMinimumByteRichness = 512U;
+    const char *const aStrengthNames[] = {"Weak", "Normal", "Strong"};
+    
+    std::vector<EncryptionStrength> aStrengthList;
+    aStrengthList.push_back(EncryptionStrength::kWeak);
+    aStrengthList.push_back(EncryptionStrength::kNormal);
+    aStrengthList.push_back(EncryptionStrength::kStrong);
+    
+    for (std::size_t aStrengthIndex=0; aStrengthIndex<aStrengthList.size(); aStrengthIndex++) {
+        EncryptionStrength aStrength = aStrengthList[aStrengthIndex];
+        const char *aStrengthName = aStrengthNames[static_cast<std::size_t>(aStrength)];
+        
+        Soccer3::Zero();
+        
+        SoccerSnapshotter::ExpandersSnapshot();
+        SoccerSnapshotter::MaterialsSnapshot();
+        SoccerSnapshotter::WorkSpacesSnapshot();
+        
+        Soccer3::mStrength = aStrength;
+        
+        Soccer3::InitializeWindowSeedIdentifiers(aStrength);
+        
+        std::uint64_t aIngress = 0xE025CAEA83AB99CFULL;
+        std::uint64_t aCarry = 0x6530BC4A53A443B8ULL;
+        std::uint64_t aWandererA = 0x4E06885276D20E3DULL;
+        std::uint64_t aWandererB = 0xEBF1E1AB6DF26920ULL;
+        std::uint64_t aWandererC = 0x99478E05E833FBB1ULL;
+        std::uint64_t aWandererD = 0x73A9F7B5B01778B2ULL;
+        std::uint64_t aWandererE = 0xB9AB363EA936D1EDULL;
+        std::uint64_t aWandererF = 0x847430D62AD62F79ULL;
+        std::uint64_t aWandererG = 0x0D6FE89E3169B0E1ULL;
+        std::uint64_t aWandererH = 0xD22934C37E3EE9B7ULL;
+        std::uint64_t aWandererI = 0x648E293C4DCD6ED1ULL;
+        std::uint64_t aWandererJ = 0xA31C40A884CAD927ULL;
+        std::uint64_t aWandererK = 0x183169CC43C8BCE3ULL;
+        
+        // Chapter I - Prelude
+        std::uint8_t aPassword[] = {0x41U};
+        const std::uint64_t aNonce = 1U;
+        Soccer3::SeedPrelude(aPassword, sizeof(aPassword), aNonce, ARX_STATE_VARS);
+        
+        // The starter overwrites SOCCER_SCRATCH_WORKER_A in place. SOCCER_PRELUDE_RAND names that final output.
+        const std::size_t aOutputRichness = LaneTool::ByteRichness(Soccer3::SOCCER_PRELUDE_RAND, S_BLOCK);
+        printf("test_Prelude [%s] final output mCollapseLaneB byte richness = %zu (minimum %zu)\n",
+               aStrengthName, aOutputRichness, aMinimumByteRichness);
+        XCTAssertGreaterThanOrEqual(aOutputRichness, aMinimumByteRichness,
+                                    @"test_Prelude [%s] final output mCollapseLaneB byte richness was %zu, expected at least %zu.",
+                                    aStrengthName, aOutputRichness, aMinimumByteRichness);
+        
+        XCTAssertTrue(SanityCheckExpanders(), @"mExpanders is missing an expected expander after SeedPrelude.");
+        XCTAssertTrue(SanityCheckMaterials(), @"mMaterials is missing an expected material after SeedPrelude.");
+        XCTAssertTrue(SanityCheckWorkSpaces(), @"mWorkSpaces is missing an expected workspace after SeedPrelude.");
+        
+        if (!SoccerSnapshotter::ExpandersAllUnique()) {
+            XCTFail(@"test_Prelude [%s] mExpanders contains a null or duplicate pointer after SeedPrelude.", aStrengthName);
+            return;
+        }
+        
+        if (!SoccerSnapshotter::ExpandersDidChange(12)) {
+            XCTFail(@"test_Prelude [%s] fewer than 12 of 16 mExpanders slots changed after SeedPrelude.", aStrengthName);
+            return;
+        }
+        
+        if (!SoccerSnapshotter::WorkSpacesAllUnique()) {
+            XCTFail(@"test_Prelude [%s] mWorkSpaces contains a null or duplicate pointer after SeedPrelude.", aStrengthName);
+            return;
+        }
+        
+        if (!SoccerSnapshotter::WorkSpacesDidChange(12)) {
+            XCTFail(@"test_Prelude [%s] fewer than 12 of 16 mWorkSpaces slots changed after SeedPrelude.", aStrengthName);
+            return;
+        }
+        
+        if (!SoccerSnapshotter::MaterialsAllUnique()) {
+            XCTFail(@"test_Prelude [%s] mMaterials contains a null or duplicate pointer after SeedPrelude.", aStrengthName);
+            return;
+        }
+        
+        if (!SoccerSnapshotter::MaterialsDidChange(12)) {
+            XCTFail(@"test_Prelude [%s] fewer than 12 of 16 mMaterials slots changed after SeedPrelude.", aStrengthName);
+            return;
+        }
+        
+    }
     
 }
 

@@ -30,7 +30,6 @@ class BitReverseKernel final : public Kernel {
     return Apply(pSource, pDestination, pLength, pErrorCode);
   }
 
- private:
   static bool Apply(const std::uint8_t *pSource, std::uint8_t *pDestination,
                     std::size_t pLength, KernelErrorCode *pErrorCode) {
     if (pLength == 0U) {

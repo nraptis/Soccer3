@@ -33,7 +33,6 @@ public:
     void Zero() override;
     const std::uint8_t *GetMaterial() const { return mMaterial; }
 
-private:
     template<bool Inverse>
     bool Apply(const std::uint8_t *pSource, std::uint8_t *pDestination,
                std::size_t pLength, KernelErrorCode *pErrorCode) const;

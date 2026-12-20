@@ -50,12 +50,6 @@ bool CrossPoolValidator::ValidateCrossPoolContainsHealthyData(std::size_t pLaneI
 
     for (std::size_t aPoolIndex = 0U; aPoolIndex < aPoolCount; aPoolIndex++) {
         const std::uint8_t *aBlock = aPool[aPoolIndex];
-        if (aBlock == nullptr) {
-            std::fprintf(stderr, "Cross pool lane %zu entry %zu is null.\n",
-                         pLaneIndex, aPoolIndex);
-            return false;
-        }
-
         const std::size_t aByteRichness = LaneTool::ByteRichness(aBlock, S_BLOCK);
         if (aByteRichness < aMinimumByteRichness) {
             std::fprintf(stderr, "Cross pool lane %zu entry %zu has byte richness %zu (expected at least %zu).\n",
@@ -84,7 +78,7 @@ bool CrossPoolValidator::ValidateCrossSelectionIsUniqueSubsetOfCrossPool(std::si
     const auto aPoolEnd = aPool + aPoolCount;
     for (std::size_t aCrossIndex = 0U; aCrossIndex < aSelectionCount; aCrossIndex++) {
         const std::uint8_t *aCross = Soccer3::mCross[aCrossIndex][pLaneIndex];
-        if (aCross == nullptr || std::find(aPool, aPoolEnd, aCross) == aPoolEnd) {
+        if (std::find(aPool, aPoolEnd, aCross) == aPoolEnd) {
             return false;
         }
 

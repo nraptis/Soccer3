@@ -1,0 +1,12 @@
+Naming cleanup completed across mainline code, active test references, build paths, and diagnostics.
+CipherType -> KernelType; CipherErrorCode -> KernelErrorCode; SetCipherErrorCode -> SetKernelErrorCode.
+CipherErrorCodes.hpp -> KernelErrorCodes.hpp; Encrypter/Ciphers -> Encrypter/Kernels.
+Kernel-count/type accessors and null-kernel error naming updated consistently.
+Numeric kernel IDs and numeric error-code values preserved.
+ScrambleTests: 541 source/header files, 2016 test methods; no test files or test method declarations added, removed, or renamed.
+StatisticalTests: 13 source/header files, 55 test methods preserved.
+Mainline compiler checks passed.
+ScrambleTests Release build: failed on missing ShiftMaskedCipher.hpp in Soccer3RotationSelectionTests.mm:9.
+496 test object files were produced during the build attempt. No other errors were reported before the build stopped; final linking and later hidden errors remain unverified.
+Tests were compiled only; none were executed.
+Final standalone Scramble Release app build: passed (exit 0).

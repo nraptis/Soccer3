@@ -376,7 +376,6 @@ void BitPlane::SwapColumns(std::uint64_t pSeed) {
 }
 
 BitPlaneRow BitPlane::GetRow(std::size_t pRowIndex) const {
-    assert(pRowIndex < 4U);
     BitPlaneRow aResult;
     aResult.mPairs[0] = mColumns[0].mPairs[pRowIndex];
     aResult.mPairs[1] = mColumns[1].mPairs[pRowIndex];
@@ -386,7 +385,6 @@ BitPlaneRow BitPlane::GetRow(std::size_t pRowIndex) const {
 }
 
 void BitPlane::SetRow(std::size_t pRowIndex, const BitPlaneRow &pRow) {
-    assert(pRowIndex < 4U);
     mColumns[0].mPairs[pRowIndex] = pRow.mPairs[0];
     mColumns[1].mPairs[pRowIndex] = pRow.mPairs[1];
     mColumns[2].mPairs[pRowIndex] = pRow.mPairs[2];
@@ -394,17 +392,14 @@ void BitPlane::SetRow(std::size_t pRowIndex, const BitPlaneRow &pRow) {
 }
 
 BitPlaneColumn BitPlane::GetCol(std::size_t pColumnIndex) const {
-    assert(pColumnIndex < 4U);
     return mColumns[pColumnIndex];
 }
 
 void BitPlane::SetCol(std::size_t pColumnIndex, const BitPlaneColumn &pColumn) {
-    assert(pColumnIndex < 4U);
     mColumns[pColumnIndex] = pColumn;
 }
 
 void BitPlane::SelectPermutation(std::size_t pPermutation[4], std::uint64_t pSeed) {
-    assert(pPermutation != nullptr);
     // Destination indices for original A, B, C, D. These preserve the
     // previous seed-to-order mapping, including identity at rank 23.
     static constexpr std::uint8_t kPermutations[24][4] = {

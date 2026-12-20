@@ -240,6 +240,19 @@ TwistWorkSpace::TwistWorkSpace() {
     std::memset(this, 0, sizeof(*this));
 }
 
+void TwistWorkSpace::ShiftKeyBoxA(std::uint8_t (&pBox)[H_KEY][W_KEY]) {
+    for (std::size_t aRow = H_KEY - 1U; aRow > 0U; --aRow) {
+        std::memcpy(pBox[aRow], pBox[aRow - 1U], sizeof(pBox[aRow]));
+    }
+}
+
+void TwistWorkSpace::ShiftKeyBoxB(std::uint8_t (&pBox)[H_KEY][W_KEY]) {
+    for (std::size_t aRow = H_KEY - 1U; aRow > 0U; --aRow) {
+        std::memcpy(pBox[aRow], pBox[aRow - 1U], sizeof(pBox[aRow]));
+    }
+}
+
+/*
 void TwistWorkSpace::ShiftKeyBoxA(std::uint8_t *pBox) {
     std::uint8_t *aDest = pBox + (H_KEY - 1) * W_KEY;
     std::uint8_t *aSource = aDest - W_KEY;
@@ -259,6 +272,7 @@ void TwistWorkSpace::ShiftKeyBoxB(std::uint8_t *pBox) {
         aSource = aDest - W_KEY;
     }
 }
+*/
 
 std::uint8_t *TwistWorkSpace::GetBuffer(TwistWorkSpace *pWorkSpace,
                                         TwistExpander *pExpander,

@@ -1,0 +1,207 @@
+Soccer3 end-to-end test plan
+============================
+
+Start with one material lane and follow it all the way to ciphertext. Then
+measure what happens when one plaintext bit changes with that same Vault.
+These answer two different questions. Did we build and run the intended
+cipher? How widely did a change spread when we ran it?
+
+First sitting
+-------------
+
+1. Check Epilogue B with the worked Weak example below.
+2. Follow its shuffled materials into Epilogue C and read the two Weak
+   stacks pass by pass. Compare one encryption with a reference assembled
+   from that expected pass list.
+3. On an ordinary public Weak seed, encrypt one block and recover it after
+   a fresh decryption seed. Using the same encryption settings, flip one
+   plaintext bit per trial and print the number of changed ciphertext bits
+   in each output plane and block quarter. Try the first byte, byte 255,
+   byte 256 and the last byte.
+
+This is a useful stopping point. It gives a hand-checkable material example,
+evidence that the Vault uses those bytes, and an initial picture of diffusion.
+If time allows only one more check, inspect the cross lanes at the transition
+from the last warm-up block to regular block zero.
+
+An exact first check for SeedEpilogue_Regular_B
+-----------------------------------------------
+
+B reads the first 64 KiB of each collapse lane from A through D. Each lane
+contributes 8,192 little-endian 64-bit words. ReadShuffleWord applies
+TwistMix64::DiffuseA to each word it reads. Words 0 through 32,759 select
+swaps in the active mMaterials pointer list. The low bits of each 32-bit half
+select one slot. The active list has 4, 8 or 16 entries.
+
+Starting at word 32,760, Weak takes 2 reversal picks, Normal 4 and Strong 8.
+The low bits select slots in the shuffled list. B reverses the byte order of
+the entire 1 MiB material at each selected slot once. Repeated picks coalesce.
+Epilogue C subsequently binds those materials to the Vault's Raven passes.
+
+Worked Weak fixture, with word and slot numbers starting at zero
+
+  Start with physical materials A B C D in slots 0 1 2 3. Give each a
+  distinct, non-palindromic byte pattern. Save each original buffer.
+  Fill the four collapse prefixes with zero. Store little-endian 3 at
+  word 32,759 (lane D, byte offset 65,464). Leave the tail words zero.
+  DiffuseA(0) = 0. DiffuseA(3) = 0x1e535eede31428f0.
+  The last swap selects slots 0 and 1. Both reversal picks select slot 0.
+
+  Expected slot     Physical material     Expected bytes
+       0                   B              original B read backwards
+       1                   A              original A read forwards
+       2                   C              original C read forwards
+       3                   D              original D read forwards
+
+Compare every byte with the saved originals and check the slot IDs separately.
+This catches an omitted final swap, reversal before the swap, and reversal
+applied twice. Add distinct swaps on opposite sides of the A/B, B/C and C/D
+word boundaries. For Normal and Strong, choose tail words that select high
+slots and include duplicates. Changing only an unused tail word on Weak or
+Normal must leave both slot order and material bytes identical. Check that B
+leaves inactive slots alone.
+
+Trace a real seed
+-----------------
+
+Use a fixed synthetic password, nonce, version and reproducible 1 MiB
+plaintext. Record the actual encryption strength and build revision. Give
+physical materials stable IDs before the first shuffle. A slot number alone
+loses its meaning as soon as two pointers swap.
+
+For one seed, print the round and destination block, then one short row per
+phase with the relevant material IDs, block offsets and buffer digests. For
+B, print the slot order before and after and the reversal picks. For C, print
+one row per pass with its kernels and physical material ID. For encryption,
+record the output digest after each stack. Expand one mismatching round or
+pass to individual values and the first differing byte. Compare encrypt-seed
+and fresh decrypt-seed traces side by side for that fixture.
+
+Checks by engine stage
+----------------------
+
+1. Prelude and Prologue A/B. Use password lengths 1, 7, 8, 95, 96 and 97,
+   including an embedded zero. Check the little-endian packing, zero-padded
+   tail and restart at the next password group. Trace the starter and the
+   early expander/material/workspace shuffles. Across four claim batches,
+   compare the exact claimed IDs, rebuilt lists, source pointers into block
+   26 and the first folded block. Inspect expander inputs and outputs at the
+   Composer boundary. Soccer3_FlowA_Tests and Soccer3_FlowB_Tests cover
+   parts of this path.
+
+2. Prologue C/D and cross lanes. Use the real TwistRound call boundary.
+   For N active lanes, expect warm-up pool sizes N, 2N, 2N, 4N, 4N at
+   destination blocks 27..31, then 4N at regular blocks 0..31. For each
+   lane and all four inputs, verify the exact pointer equality
+
+       mCross[slot][lane] == mCrossPool[lane][mCrossPermutations[lane][slot]]
+
+   Independently reconstruct the eligible pool from physical material IDs,
+   offsets, producer rounds and the prelude buffer where applicable. Check
+   its membership, valid distinct picks, exclusion of the lane's own source
+   and that every read precedes reuse of that block. Block 31 to block 0
+   matters because the same address can hold different generations of data.
+   The current test_WarmUpAndTwist checks picks and pointers separately. Its
+   mock shuffles before the first twist and finishes at shuffle 37. The real
+   path finishes each twist with its shuffle, numbered 0..36.
+
+3. Twist, fold and round shuffle. Trace one lane's previous source, four
+   cross inputs, destination and key-stifling flag. Verify that the fold
+   reads the newly written blocks before the per-round byte reversals.
+   Compare FoldMaterialsIntoRandomForBlock_4/_8/_16 with small worked
+   byte examples. For Shuffle_Round, label the input ranges and verify
+   pointer swaps, dense seed additions and window-seed updates separately.
+   Compare two diagnostic runs from the same pre-shuffle-36 snapshot, one
+   with the final shuffle applied and one without. Follow the first differing
+   live setting or material into the Vault and compare fixed-input ciphertext.
+   Inventory each accumulator and its reader. In the current code cOffsetWord
+   is updated and reset, but Derive reads the per-slice free-offset words.
+
+4. Epilogue A and the handoff to B. Label each input lane. Weak feeds four
+   materials straight into Stage2. Normal and Strong first reduce eight or
+   sixteen materials to four with Stage3. All three then run Stage2 and
+   Stage1. Compare the four resulting prefixes with reviewed folding vectors
+   before B reads them. The SFolding_Collapse_Stage1, Stage2 and Stage3
+   diagnostics are starting points. Stage0 is outside this path.
+
+5. Epilogue C and Derive. Hand-pick seed words for Select2, Select3 and
+   Select4. Record the expected plane, row pairs, two masks, Toad window
+   shifts and two free byte rotations for each active pass. Follow the plane
+   numbering across each stack boundary where bits reverse inside each byte.
+   Check a free rotation as window * 256 + 1 + (word % 255). Use offset
+   words 0, 254 and 255 to distinguish offsets 1, 255 and 1. Check Toad
+   shifts in whole windows. Choose different settings in adjacent passes so
+   accidentally reusing the previous pass's settings is visible.
+
+6. Vault construction and kernel execution. Read the live stack/pass lists
+   against this expected layout. Each stack has four passes. Each pass
+   starts with FourToad, then one bird. Raven uses its material for XOR and
+   performs two masked rotations. Crow performs the rotations alone.
+
+   Strength  Stacks  Raven passes first in each stack  Tail BitReverseKernel
+   Weak        2                 2, 2                 end of stack 1
+   Normal      3                 3, 3, 2              end of stacks 1, 2
+   Strong      4                 4, 4, 4, 4           end of stacks 1, 2, 3
+
+   Stack numbers in this table start at one. Walk B's final slot list in
+   Raven order. In the worked Weak example the first stack must use reversed
+   B then forward A. The second must use C then D. Check Crow passes have
+   no material. For the tail kernel, 0x12 must become 0x48 at the same byte
+   address. Compare each kernel's forward output with a simple byte-level
+   reference, including mask and rotation wrap at the block ends. Use those
+   references in the expected pass order for a complete reference ciphertext.
+   Check unseal walks stacks, passes and kernels in reverse order. Repeat
+   on the scalar and available SIMD paths with the same input.
+
+7. Public block encryption and state lifetime. Use Scramble/Public/Soccer3.
+   For each strength, save a reviewed ACK and reference ciphertext digest.
+   Keep their origin with the fixture so a future run cannot silently redefine
+   the expected values. Run AttemptSeed_Encrypt and EncryptBlock, then Zero, re-create
+   the seed with AttemptSeed_Decrypt and compare every decrypted byte with
+   the original. Repeat encryption after an unrelated seed and compare to
+   the saved digest. Also run two different blocks under one seed. Check the
+   ACK against the four specified warm-up bytes and try a deliberately wrong
+   ACK. Exercise cancellation, invalid arguments, overlapping buffers, use
+   after Zero, and a successful reseed after a failed attempt. Verify that a
+   failed seed leaves the previous Vault unusable.
+
+Whole-cipher strength diagnostics
+---------------------------------
+
+Use public EncryptBlock for every measurement. Run Weak, Normal and Strong
+explicitly. Record the fixture, actual strength, sample count and control
+result beside every finding.
+
+  Plaintext diffusion. Hold password and nonce fixed. Change exactly one
+  plaintext bit per pair. Include zero, repeated, counting and deterministic
+  random backgrounds. Report changed bits out of 8,388,608, split by output
+  bit plane and region. Inspect the least affected plane and region as well
+  as the mean. Missing planes can disappear in a whole-block average.
+
+  Password and nonce sensitivity. Hold plaintext fixed. Change one password
+  bit or one nonce bit in separate runs, reseeding for each member of the
+  pair. The existing PasswordAvalancheTests and NonceAvalancheTests both
+  exercise Normal. Report variation across independent seeds for each
+  strength. Compare with the plaintext-only measurements on a fixed Vault.
+
+  Output distribution and parity. Measure bit balance per plane and byte
+  frequencies on the same input families. Run the existing parity sniff with
+  its known-signal calibration, random-label control and fresh confirmation
+  samples. ParitySniffTestWeak, Normal and Rigorous choose workloads. Their
+  shared kEncryptionStrength currently selects Weak for all three.
+
+  Interpretation. Choose sample counts, regions and alert criteria before
+  inspecting results. Use independent seeds as repeat observations. Show
+  the spread across seeds and account for inspecting many planes or regions.
+  Recheck a flagged result on fresh seeds and plaintexts. Report the measured
+  effect and controls. A clean run describes the sampled behavior and cannot
+  establish a cryptographic security level.
+
+What today's diagnostics can already tell us
+--------------------------------------------
+
+GutCheckValidator exercises fresh decryption seeding and full-block recovery.
+Its ValidateMask currently returns true unconditionally. KernelConfigTestsA.mm
+currently contains only an import and file comments. The live pass-list
+inspection above would fill a concrete gap that a successful round trip can
+miss when encryption and decryption share the same configuration error.

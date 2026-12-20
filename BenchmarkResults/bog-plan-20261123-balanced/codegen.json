@@ -1,0 +1,473 @@
+{
+  "BogAASeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sri": 32,
+      "usra": 16,
+      "bsl": 16
+    }
+  },
+  "BogAAUnseal": {
+    "data_operations_per_16_bytes": 5,
+    "opcodes": {
+      "sri": 32,
+      "ushr": 16,
+      "sub": 16,
+      "bif": 16
+    }
+  },
+  "BogABSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sri": 32,
+      "usra": 16,
+      "bsl": 16
+    }
+  },
+  "BogABUnseal": {
+    "data_operations_per_16_bytes": 5,
+    "opcodes": {
+      "sri": 32,
+      "ushr": 16,
+      "sub": 16,
+      "bif": 16
+    }
+  },
+  "BogACSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sri": 32,
+      "usra": 16,
+      "bit": 16
+    }
+  },
+  "BogACUnseal": {
+    "data_operations_per_16_bytes": 5,
+    "opcodes": {
+      "sri": 32,
+      "ushr": 16,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogADSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sri": 32,
+      "usra": 16,
+      "bit": 11,
+      "bsl": 5
+    }
+  },
+  "BogADUnseal": {
+    "data_operations_per_16_bytes": 5,
+    "opcodes": {
+      "sri": 32,
+      "ushr": 16,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogAESeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sri": 32,
+      "usra": 16,
+      "bit": 16
+    }
+  },
+  "BogAEUnseal": {
+    "data_operations_per_16_bytes": 5,
+    "opcodes": {
+      "sri": 32,
+      "ushr": 16,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogAFSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sri": 32,
+      "usra": 16,
+      "bit": 16
+    }
+  },
+  "BogAFUnseal": {
+    "data_operations_per_16_bytes": 5,
+    "opcodes": {
+      "sri": 32,
+      "ushr": 16,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBASeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBAUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBBSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBBUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBCSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBCUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBDSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 16
+    }
+  },
+  "BogBDUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 16
+    }
+  },
+  "BogBESeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBEUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogBFSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 16
+    }
+  },
+  "BogBFUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "ushr": 48,
+      "sli": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 16
+    }
+  },
+  "BogCASeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 16
+    }
+  },
+  "BogCAUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 16
+    }
+  },
+  "BogCBSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 16
+    }
+  },
+  "BogCBUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 16
+    }
+  },
+  "BogCCSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCCUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCDSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCDUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCESeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCEUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCFSeal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 16,
+      "orr": 16,
+      "add": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogCFUnseal": {
+    "data_operations_per_16_bytes": 9,
+    "opcodes": {
+      "shl": 48,
+      "sri": 32,
+      "and": 32,
+      "sub": 16,
+      "bif": 11,
+      "bit": 5
+    }
+  },
+  "BogDASeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "add": 16
+    }
+  },
+  "BogDAUnseal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "sub": 16
+    }
+  },
+  "BogDBSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "add": 16
+    }
+  },
+  "BogDBUnseal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "sub": 16
+    }
+  },
+  "BogDCSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "add": 16
+    }
+  },
+  "BogDCUnseal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "sub": 16
+    }
+  },
+  "BogDDSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "add": 16
+    }
+  },
+  "BogDDUnseal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "sub": 16
+    }
+  },
+  "BogDESeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "add": 16
+    }
+  },
+  "BogDEUnseal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "sub": 16
+    }
+  },
+  "BogDFSeal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "add": 16
+    }
+  },
+  "BogDFUnseal": {
+    "data_operations_per_16_bytes": 4,
+    "opcodes": {
+      "sli": 32,
+      "shl": 16,
+      "sub": 16
+    }
+  }
+}

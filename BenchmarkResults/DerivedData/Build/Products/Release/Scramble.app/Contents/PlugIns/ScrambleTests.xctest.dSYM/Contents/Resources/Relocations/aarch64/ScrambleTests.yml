@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/icarus/Desktop/CodexFireMage/Soccer/BenchmarkResults/DerivedData/Build/Products/Release/Scramble.app/Contents/PlugIns/ScrambleTests.xctest/Contents/MacOS/ScrambleTests'
+relocations:     []
+...

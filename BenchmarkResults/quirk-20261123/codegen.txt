@@ -1,0 +1,1 @@
+PASS: no vector REV, TBL, RBIT, or EXT instructions; chunk reversals use load addresses.

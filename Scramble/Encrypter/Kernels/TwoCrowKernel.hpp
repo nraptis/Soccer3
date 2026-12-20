@@ -34,7 +34,6 @@ public:
                     KernelErrorCode *pErrorCode) const override;
     void Zero() override;
 
-private:
     template<bool Inverse>
     bool Apply(const std::uint8_t *pSource, std::uint8_t *pDestination,
                std::size_t pLength, KernelErrorCode *pErrorCode) const;

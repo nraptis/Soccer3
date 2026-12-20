@@ -1,0 +1,166 @@
+case,sample,us_per_1MiB
+copy,0,19.7174
+scalar High,0,51.3438
+scalar Low,0,429.499
+scalar High+Low,0,480.322
+NEON High,0,49.4466
+NEON Low,0,32.8828
+NEON High+Low,0,72.5846
+NEON fused High+Low,0,66.1211
+NEON High+Low+RBIT,0,98.9674
+FourToad current 4 workers,0,282.315
+FourToad serial,0,400.474
+FourToad 3 offsets,0,255.057
+FourToad 3 cached reads,0,200.299
+NEON Quark 2 pairs,0,154.319
+FourCrow,0,38.4531
+scalar High+Low,1,493.035
+NEON High,1,42.8854
+NEON Low,1,40.7266
+NEON High+Low,1,74.4896
+NEON fused High+Low,1,67.9128
+NEON High+Low+RBIT,1,83.9114
+FourToad current 4 workers,1,215.78
+FourToad serial,1,345.421
+FourToad 3 offsets,1,231.562
+FourToad 3 cached reads,1,211.759
+NEON Quark 2 pairs,1,144.37
+FourCrow,1,38.2891
+copy,1,18.1445
+scalar High,1,57.3086
+scalar Low,1,414.193
+NEON High+Low,2,70.4909
+NEON fused High+Low,2,73.1745
+NEON High+Low+RBIT,2,67.3229
+FourToad current 4 workers,2,212.452
+FourToad serial,2,320.964
+FourToad 3 offsets,2,223.01
+FourToad 3 cached reads,2,210.552
+NEON Quark 2 pairs,2,141.73
+FourCrow,2,35.8542
+copy,2,19.5221
+scalar High,2,56.1875
+scalar Low,2,401.217
+scalar High+Low,2,490.285
+NEON High,2,34.2656
+NEON Low,2,42.8125
+FourToad current 4 workers,3,211.488
+FourToad serial,3,371.753
+FourToad 3 offsets,3,241.285
+FourToad 3 cached reads,3,243.741
+NEON Quark 2 pairs,3,140.108
+FourCrow,3,47.2683
+copy,3,25.3763
+scalar High,3,66.2318
+scalar Low,3,388.686
+scalar High+Low,3,466.973
+NEON High,3,32.1419
+NEON Low,3,33.0664
+NEON High+Low,3,83.1589
+NEON fused High+Low,3,60.5859
+NEON High+Low+RBIT,3,66.5521
+FourToad 3 cached reads,4,218.017
+NEON Quark 2 pairs,4,157.091
+FourCrow,4,45.763
+copy,4,23.8034
+scalar High,4,50.8112
+scalar Low,4,454.583
+scalar High+Low,4,506.73
+NEON High,4,32.3802
+NEON Low,4,32.2083
+NEON High+Low,4,88.5247
+NEON fused High+Low,4,84.8372
+NEON High+Low+RBIT,4,69.4701
+FourToad current 4 workers,4,295.947
+FourToad serial,4,421.115
+FourToad 3 offsets,4,301.741
+copy,5,15.7487
+scalar High,5,60.737
+scalar Low,5,445.84
+scalar High+Low,5,462.982
+NEON High,5,42.2435
+NEON Low,5,47.026
+NEON High+Low,5,65.2435
+NEON fused High+Low,5,84.2982
+NEON High+Low+RBIT,5,74.1055
+FourToad current 4 workers,5,247.085
+FourToad serial,5,344.846
+FourToad 3 offsets,5,236.75
+FourToad 3 cached reads,5,262.978
+NEON Quark 2 pairs,5,181.289
+FourCrow,5,38.418
+scalar High+Low,6,507.98
+NEON High,6,33.3945
+NEON Low,6,38.3451
+NEON High+Low,6,95.1888
+NEON fused High+Low,6,85.1237
+NEON High+Low+RBIT,6,91.4414
+FourToad current 4 workers,6,305.72
+FourToad serial,6,396.016
+FourToad 3 offsets,6,270.414
+FourToad 3 cached reads,6,310.51
+NEON Quark 2 pairs,6,185.23
+FourCrow,6,45.8477
+copy,6,23.9076
+scalar High,6,77.7239
+scalar Low,6,486.325
+NEON High+Low,7,104.938
+NEON fused High+Low,7,69.9831
+NEON High+Low+RBIT,7,102.362
+FourToad current 4 workers,7,278.935
+FourToad serial,7,383.237
+FourToad 3 offsets,7,288.783
+FourToad 3 cached reads,7,434.406
+NEON Quark 2 pairs,7,162.553
+FourCrow,7,39.5781
+copy,7,27.2643
+scalar High,7,66.8529
+scalar Low,7,472.276
+scalar High+Low,7,523.128
+NEON High,7,33.1797
+NEON Low,7,32.6823
+FourToad current 4 workers,8,124.65
+FourToad serial,8,415.352
+FourToad 3 offsets,8,214.579
+FourToad 3 cached reads,8,228.027
+NEON Quark 2 pairs,8,151.03
+FourCrow,8,36.1523
+copy,8,18.2044
+scalar High,8,52.263
+scalar Low,8,438.863
+scalar High+Low,8,494.518
+NEON High,8,33.2083
+NEON Low,8,33.5495
+NEON High+Low,8,91.5768
+NEON fused High+Low,8,66.6823
+NEON High+Low+RBIT,8,73.2552
+FourToad 3 cached reads,9,232.397
+NEON Quark 2 pairs,9,172.061
+FourCrow,9,38.6003
+copy,9,15.4036
+scalar High,9,52.4974
+scalar Low,9,531.906
+scalar High+Low,9,569.88
+NEON High,9,48.2448
+NEON Low,9,44.0742
+NEON High+Low,9,118.385
+NEON fused High+Low,9,73.8542
+NEON High+Low+RBIT,9,96.112
+FourToad current 4 workers,9,357.522
+FourToad serial,9,337.449
+FourToad 3 offsets,9,198.181
+copy,10,17.9648
+scalar High,10,53.8672
+scalar Low,10,437.859
+scalar High+Low,10,498.572
+NEON High,10,32.0872
+NEON Low,10,36.4544
+NEON High+Low,10,85.8424
+NEON fused High+Low,10,83.5612
+NEON High+Low+RBIT,10,66.0847
+FourToad current 4 workers,10,208.102
+FourToad serial,10,377.939
+FourToad 3 offsets,10,220.284
+FourToad 3 cached reads,10,194.905
+NEON Quark 2 pairs,10,167.154
+FourCrow,10,37.7461

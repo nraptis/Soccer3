@@ -108,27 +108,37 @@ void VaultPass::Zero() {
     Clear();
 }
 
-bool VaultPass::SealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
-                         std::uint8_t *pWorkerB, std::uint8_t *pDestination,
-                         std::size_t pLength, KernelErrorCode *pErrorCode) const {
+bool VaultPass::SealData(const std::uint8_t *pSource,
+                         std::uint8_t *pWorkerA,
+                         std::uint8_t *pWorkerB,
+                         std::uint8_t *pDestination,
+                         std::size_t pLength,
+                         KernelErrorCode *pErrorCode) const {
     return Apply(false, pSource, pWorkerA, pWorkerB, pDestination, pLength, pErrorCode);
 }
 
-bool VaultPass::UnsealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
-                           std::uint8_t *pWorkerB, std::uint8_t *pDestination,
-                           std::size_t pLength, KernelErrorCode *pErrorCode) const {
+bool VaultPass::UnsealData(const std::uint8_t *pSource,
+                           std::uint8_t *pWorkerA,
+                           std::uint8_t *pWorkerB,
+                           std::uint8_t *pDestination,
+                           std::size_t pLength,
+                           KernelErrorCode *pErrorCode) const {
     return Apply(true, pSource, pWorkerA, pWorkerB, pDestination, pLength, pErrorCode);
 }
 
-bool VaultPass::Apply(bool pUnseal, const std::uint8_t *pSource, std::uint8_t *pWorkerA,
-                      std::uint8_t *pWorkerB, std::uint8_t *pDestination,
-                      std::size_t pLength, KernelErrorCode *pErrorCode) const {
-    // Later passes read the preceding result from destination. The first
-    // kernel finishes reading it into worker A before the last writes it back.
+bool VaultPass::Apply(bool pUnseal,
+                      const std::uint8_t *pSource,
+                      std::uint8_t *pWorkerA,
+                      std::uint8_t *pWorkerB,
+                      std::uint8_t *pDestination,
+                      std::size_t pLength,
+                      KernelErrorCode *pErrorCode) const {
+    
     const std::uint8_t *aInput = pSource;
     for (std::size_t i = 0U; i < mKernelCount; ++i) {
         std::uint8_t *aOutput = pWorkerA;
         std::uint8_t *aScratch = pWorkerB;
+        
         if (i + 1U == mKernelCount) {
             aOutput = pDestination;
             aScratch = (aInput == pWorkerA) ? pWorkerB : pWorkerA;

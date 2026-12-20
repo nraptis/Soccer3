@@ -9,7 +9,6 @@
 #include "../../Scramble/Composer/Soccer3.hpp"
 #include "PrintExamplesHelper.hpp"
 #include "Random.hpp"
-#include "TestConstants.hpp"
 
 namespace {
 
@@ -134,7 +133,7 @@ void CipherGauntlet::ArrayOne(std::uint8_t *pData, std::size_t pSize) {
 
 bool CipherGauntlet::RunCipher(Kernel *pCipher, std::string pName) {
 
-    for (std::size_t aTrial = 0; aTrial < (TEST_COUNT_MAIN_TRIAL_L1); aTrial++) {
+    for (std::size_t aTrial = 0; aTrial < 512U; aTrial++) {
         if (!RunCipherWithSizeExpectingSuccess(pCipher, SOCCER_BLOCK_QUARTER, pName, aTrial)) {
             return false;
         }

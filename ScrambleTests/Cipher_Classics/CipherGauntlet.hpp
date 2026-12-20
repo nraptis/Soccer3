@@ -8,7 +8,6 @@
 #ifndef CipherGauntlet_hpp
 #define CipherGauntlet_hpp
 
-#include "TestConstants.hpp"
 #include <stdio.h>
 #include "Kernel.hpp"
 #include "Soccer3.hpp"

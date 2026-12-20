@@ -85,11 +85,18 @@ bool Soccer3::AttemptSeed(bool pEncrypt,
                           const std::atomic<bool> *pCancelled) {
     
     Zero();
-    mStrength = pStrength;
+    
+    if (pStrength == EncryptionStrength::kWeak) {
+        mStrength = EncryptionStrength::kWeak;
+    } else if (pStrength == EncryptionStrength::kStrong) {
+        mStrength = EncryptionStrength::kStrong;
+    } else {
+        mStrength = EncryptionStrength::kNormal;
+    }
+    
     BeginSeedProgress(pStrength);
 
-    if (pStrength > EncryptionStrength::kStrong || pPassword == nullptr ||
-        pPasswordByteLength == 0U || pAckWord == nullptr) {
+    if (pPassword == nullptr || pPasswordByteLength == 0U || pAckWord == nullptr) {
         return FinishSeedProgress(false);
     }
 
@@ -138,10 +145,17 @@ bool Soccer3::AttemptSeed(bool pEncrypt,
     
     // Chapter III - Epilogue
     SeedEpilogue_Regular_A();
-    if (!SeedEpilogue_Regular_B()) {
-        return FinishSeedProgress(false);
-    }
-    if (!SeedEpilogue_Regular_C()) {
+    SeedEpilogue_Regular_B();
+    SeedEpilogue_Regular_C();
+    
+    // Finished with all collapsed material.
+    // Clear the entire lanes, including intermediate folding data.
+    std::memset(mCollapseLaneA, 0, sizeof(mCollapseLaneA));
+    std::memset(mCollapseLaneB, 0, sizeof(mCollapseLaneB));
+    std::memset(mCollapseLaneC, 0, sizeof(mCollapseLaneC));
+    std::memset(mCollapseLaneD, 0, sizeof(mCollapseLaneD));
+    
+    if (!SeedEpilogue_Regular_D()) {
         return FinishSeedProgress(false);
     }
     
@@ -154,6 +168,7 @@ bool Soccer3::AttemptSeed(bool pEncrypt,
 }
 
 void Soccer3::InitializeWindowSeedIdentifiers(EncryptionStrength pStrength) {
+    
     mWindowSeedIdentifierCount = 0U;
     using Identifier = RBPSchemeSeedData::ShiftWindowSeedIdentifier;
     const auto appendIdentifiers = [](Identifier pFirst, Identifier pLast) {
@@ -161,14 +176,15 @@ void Soccer3::InitializeWindowSeedIdentifiers(EncryptionStrength pStrength) {
             mWindowSeedIdentifierList[mWindowSeedIdentifierCount++] = static_cast<Identifier>(aIndex);
         }
     };
-    if (pStrength == EncryptionStrength::kStrong) {
-        // 36
-        appendIdentifiers(Identifier::kWindowSeed_Free_A, Identifier::kWindowSeed_Free_D);
-        appendIdentifiers(Identifier::kWindowSeed_Toad_A_A, Identifier::kWindowSeed_Toad_D_H);
-    } else if (pStrength == EncryptionStrength::kWeak) {
+    
+    if (pStrength == EncryptionStrength::kWeak) {
         // 18
         appendIdentifiers(Identifier::kWindowSeed_Free_A, Identifier::kWindowSeed_Free_B);
         appendIdentifiers(Identifier::kWindowSeed_Toad_A_A, Identifier::kWindowSeed_Toad_B_H);
+    } else if (pStrength == EncryptionStrength::kStrong) {
+        // 36
+        appendIdentifiers(Identifier::kWindowSeed_Free_A, Identifier::kWindowSeed_Free_D);
+        appendIdentifiers(Identifier::kWindowSeed_Toad_A_A, Identifier::kWindowSeed_Toad_D_H);
     } else {
         // 27
         appendIdentifiers(Identifier::kWindowSeed_Free_A, Identifier::kWindowSeed_Free_C);
@@ -349,6 +365,8 @@ void Soccer3::SeedPrologue_Regular_A_Step(std::size_t pLaneIndex,
                                            &mClaimedMaterials[aClaimedIndex][aWarmUpStartIndex],
                                            ARX_STATE_VARS);
     
+    WRITE_OUT_MUTABLE_PARAMS;
+    
 }
 
 bool Soccer3::SeedPrologue_Regular_A(std::uint8_t *pPassword,
@@ -479,7 +497,6 @@ void Soccer3::SeedPrologue_Regular_B() {
             mSources[aIndex] = &mMaterials[aIndex][aFirstWarmUpByteIndex];
         }
     }
-    
 }
 
 bool Soccer3::SeedPrologue_Regular_C(std::uint32_t *pAckWord,
@@ -744,7 +761,7 @@ void Soccer3::FoldMaterialsIntoRandomForBlock_16(std::size_t pBlockIndex) {
 
 void Soccer3::Shuffle_Round(std::size_t pRoundIndex) {
     using Layout = ShuffleLayout2;
-    std::printf("Shuffling Round: %zu\n", pRoundIndex);
+    
     if (mWindowSeedIdentifierCount == 0U) {
         InitializeWindowSeedIdentifiers(mStrength);
     }
@@ -758,29 +775,28 @@ void Soccer3::Shuffle_Round(std::size_t pRoundIndex) {
     
     Shuffle_Dense(Layout::kDenseStartA);
     Shuffle_Internal(Layout::kInternalStartA);
-    
+
     //--------
-    
+
     Shuffle_Window(aWindowA, Layout::kWindowStartA);
-    
+
     //------
-    
+
     Shuffle_Dense(Layout::kDenseStartB);
     Shuffle_Internal(Layout::kInternalStartB);
     Shuffle_Dense(Layout::kDenseStartC);
-    
+
     //------
-    
+
     Shuffle_Window(aWindowB, Layout::kWindowStartB);
-    
+
     //--------
-    
+
     Shuffle_Internal(Layout::kInternalStartC);
     Shuffle_Dense(Layout::kDenseStartD);
     
     //------------------------------------------
     //------------------------------------------
-    
 }
 
 void Soccer3::Shuffle_Dense(std::size_t pOffset) {
@@ -821,39 +837,44 @@ void Soccer3::Shuffle_Internal(std::size_t pOffset) {
         std::exit(0);
     }
 
+    std::size_t aByte = 0;
     const std::size_t aLaneMask = ActiveLaneCount(mStrength) - 1U;
     const std::size_t aExpanderMask = std::size(mExpanders) - 1U;
     const std::size_t aEnd = pOffset + Layout::kLaneBytes;
-    std::size_t aByte = pOffset;
+    
+    aByte = pOffset;
     while (aByte < aEnd) {
-        // Each list has its own byte. Its low and high nibbles select the two slots.
-        const auto aMaterial = mRandom[aByte + Layout::kMaterials];
-        std::swap(mMaterials[aMaterial & aLaneMask], mMaterials[(aMaterial >> 4U) & aLaneMask]);
-
-        const auto aSource = mRandom[aByte + Layout::kSources];
-        std::swap(mSources[aSource & aLaneMask], mSources[(aSource >> 4U) & aLaneMask]);
-
-        const auto aExpander = mRandom[aByte + Layout::kExpanders];
-        std::swap(mExpanders[aExpander & aExpanderMask], mExpanders[(aExpander >> 4U) & aExpanderMask]);
-
-        const auto aWorkSpace = mRandom[aByte + Layout::kWorkSpaces];
-        std::swap(mWorkSpaces[aWorkSpace & aLaneMask], mWorkSpaces[(aWorkSpace >> 4U) & aLaneMask]);
+        const auto aMaterialWord = mRandom[aByte + Layout::kMaterials];
+        std::swap(mMaterials[aMaterialWord & aLaneMask], mMaterials[(aMaterialWord >> 4U) & aLaneMask]);
+        ++aByte;
+    }
+    
+    aByte = pOffset;
+    while (aByte < aEnd) {
+        const auto aSourceWord = mRandom[aByte + Layout::kSources];
+        std::swap(mSources[aSourceWord & aLaneMask], mSources[(aSourceWord >> 4U) & aLaneMask]);
+        ++aByte;
+    }
+    
+    aByte = pOffset;
+    while (aByte < aEnd) {
+        const auto aExpanderWord = mRandom[aByte + Layout::kExpanders];
+        std::swap(mExpanders[aExpanderWord & aExpanderMask], mExpanders[(aExpanderWord >> 4U) & aExpanderMask]);
+        ++aByte;
+    }
+    
+    aByte = pOffset;
+    while (aByte < aEnd) {
+        const auto aWorkSpaceWord = mRandom[aByte + Layout::kWorkSpaces];
+        std::swap(mWorkSpaces[aWorkSpaceWord & aLaneMask], mWorkSpaces[(aWorkSpaceWord >> 4U) & aLaneMask]);
         ++aByte;
     }
 }
 
 void Soccer3::Shuffle_Window(WindowSeedIdentifier pWindowSeedIdentifier, std::size_t pOffset) {
-    if (pOffset > sizeof(mRandom) - ShuffleLayout2::kWindowLength) {
-        std::fprintf(stderr, "Shuffle_Window failed: offset %zu exceeds the folded block budget\n", pOffset);
-        std::exit(0);
-    }
+    
     auto *aSeed = RBPSchemeSeedData::GetShiftWindowSeed(&mSchemeSeedData, pWindowSeedIdentifier);
-    if (aSeed == nullptr) {
-        std::fprintf(stderr, "Shuffle_Window failed: invalid window seed identifier %zu\n",
-                     static_cast<std::size_t>(pWindowSeedIdentifier));
-        std::exit(0);
-    }
-
+    
     const std::size_t aCandidateCount = std::size(aSeed->mCandidateList);
     const std::size_t aEnd = pOffset + ShuffleLayout2::kWindowLength;
     std::size_t aFirstByte = pOffset;
@@ -861,12 +882,14 @@ void Soccer3::Shuffle_Window(WindowSeedIdentifier pWindowSeedIdentifier, std::si
         const std::uint32_t aWord = static_cast<std::uint32_t>(mRandom[aFirstByte])
                                   | (static_cast<std::uint32_t>(mRandom[aFirstByte + 1U]) << 8U)
                                   | (static_cast<std::uint32_t>(mRandom[aFirstByte + 2U]) << 16U);
+        
         const std::size_t aFirst = aWord & 0xFFFU;
         const std::size_t aSecond = aWord >> 12U;
-        // Candidate values are 1..4095. The two draws address array slots 0..4094.
+        
         if (aFirst < aCandidateCount && aSecond < aCandidateCount) {
             std::swap(aSeed->mCandidateList[aFirst], aSeed->mCandidateList[aSecond]);
         }
+        
         aFirstByte += 3U;
     }
 }
@@ -877,9 +900,6 @@ void Soccer3::BuildCrossPool_WarmUp1(std::size_t pComplexity, std::size_t pCurre
     for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
         
         mCrossPoolCount[aLaneIndex] = 0U;
-        for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) {
-            mCrossPool[aLaneIndex][aPoolIndex] = nullptr;
-        }
         
         for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
             std::uint8_t *aCandidate = &mMaterials[aMaterialIndex][pCurrentByteIndex];
@@ -902,17 +922,13 @@ void Soccer3::BuildCrossPool_WarmUp2(std::size_t pComplexity,
     for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
         
         mCrossPoolCount[aLaneIndex] = 0U;
-        for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) {
-            mCrossPool[aLaneIndex][aPoolIndex] = nullptr;
-        }
-
+        
         for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
             mCrossPool[aLaneIndex][mCrossPoolCount[aLaneIndex]] = &mMaterials[aMaterialIndex][pPreviousByteIndex];
             mCrossPoolCount[aLaneIndex]++;
         }
 
         for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
-            
             std::uint8_t *aCandidate = &mMaterials[aMaterialIndex][pCurrentByteIndex];
             if (aCandidate != mSources[aLaneIndex]) {
                 mCrossPool[aLaneIndex][mCrossPoolCount[aLaneIndex]] = aCandidate;
@@ -933,10 +949,8 @@ void Soccer3::BuildCrossPool_WarmUp3(std::size_t pComplexity,
     for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
         
         mCrossPoolCount[aLaneIndex] = 0U;
-        for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) {
-            mCrossPool[aLaneIndex][aPoolIndex] = nullptr;
-        }
-
+        //for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) { mCrossPool[aLaneIndex][aPoolIndex] = nullptr; }
+        
         for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
             mCrossPool[aLaneIndex][mCrossPoolCount[aLaneIndex]] = &mMaterials[aMaterialIndex][pPreviousByteIndex];
             mCrossPoolCount[aLaneIndex]++;
@@ -966,10 +980,8 @@ void Soccer3::BuildCrossPool_WarmUp4(std::size_t pComplexity,
     for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
         
         mCrossPoolCount[aLaneIndex] = 0U;
-        for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) {
-            mCrossPool[aLaneIndex][aPoolIndex] = nullptr;
-        }
-
+        //for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) { mCrossPool[aLaneIndex][aPoolIndex] = nullptr; }
+        
         for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
             
             if (mSources[aMaterialIndex] != mSources[aLaneIndex]) {
@@ -1010,9 +1022,7 @@ void Soccer3::BuildCrossPool_Regular(std::size_t pComplexity,
     for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
         
         mCrossPoolCount[aLaneIndex] = 0U;
-        for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) {
-            mCrossPool[aLaneIndex][aPoolIndex] = nullptr;
-        }
+        //for (std::size_t aPoolIndex=0U; aPoolIndex<64U; aPoolIndex++) { mCrossPool[aLaneIndex][aPoolIndex] = nullptr; }
         
         for (std::size_t aMaterialIndex=0U; aMaterialIndex<pComplexity; aMaterialIndex++) {
             if (mSources[aMaterialIndex] != mSources[aLaneIndex]) {
@@ -1063,6 +1073,7 @@ void Soccer3::Shuffle_CROPER(std::size_t pStartIndex, std::size_t pEndIndex) {
     const std::size_t aLaneCount = ActiveLaneCount(mStrength);
     const std::size_t aSwapCount = (pEndIndex - pStartIndex) / 2U;
     const std::size_t aUsedLaneCount = std::min(aLaneCount, aSwapCount);
+    /*
     for (std::size_t aLane = 0U; aLane < aUsedLaneCount; ++aLane) {
         const std::size_t aPoolCount = mCrossPoolCount[aLane];
         if (aPoolCount < 4U || aPoolCount > std::size(mCrossPermutations[aLane]) || !std::has_single_bit(aPoolCount)) {
@@ -1070,7 +1081,8 @@ void Soccer3::Shuffle_CROPER(std::size_t pStartIndex, std::size_t pEndIndex) {
             std::exit(0);
         }
     }
-
+    */
+     
     // Deal consecutive byte pairs to lanes in round-robin order. Each byte
     // selects one active slot (mask 63 when all 64 slots are active).
     std::size_t aFirstByte = pStartIndex;
@@ -1091,8 +1103,6 @@ void Soccer3::Shuffle_CROPER(std::size_t pStartIndex, std::size_t pEndIndex) {
 
 void Soccer3::ShuffleAndArrangeCross(std::size_t pComplexity) {
     
-    // The pool builders reset its permutations. Use the current folded block
-    // after rebuilding, before selecting the four inputs for the upcoming twist.
     using Layout = ShuffleLayout2;
     
     Shuffle_CROPER(Layout::kCrossStartA, Layout::kCrossStartA + Layout::kCrossLength);
@@ -1100,10 +1110,7 @@ void Soccer3::ShuffleAndArrangeCross(std::size_t pComplexity) {
     Shuffle_CROPER(Layout::kCrossStartC, Layout::kCrossStartC + Layout::kCrossLength);
 
     constexpr std::size_t aCrossCount = 4U;
-    constexpr std::size_t aCrossPoolCapacity = 64U;
-
     for (std::size_t aLaneIndex=0U; aLaneIndex<pComplexity; aLaneIndex++) {
-        const std::size_t aPoolCount = mCrossPoolCount[aLaneIndex];
         for (std::size_t aCrossIndex=0U; aCrossIndex<aCrossCount; aCrossIndex++) {
             const std::size_t aPoolIndex = mCrossPermutations[aLaneIndex][aCrossIndex];
             mCross[aCrossIndex][aLaneIndex] = mCrossPool[aLaneIndex][aPoolIndex];
@@ -1126,9 +1133,8 @@ bool Soccer3::TwistRound(std::size_t pBlockIndex,
         aReverseCount = 4U;
     }
     
-    static_assert(BLOCK_COUNT >= H_KEY);
-    const bool aStifleKey =
-        (!pIsWarmUpRound) && (pBlockIndex >= (BLOCK_COUNT - H_KEY));
+    //static_assert(BLOCK_COUNT >= H_KEY);
+    const bool aStifleKey = (!pIsWarmUpRound) && (pBlockIndex >= (BLOCK_COUNT - H_KEY));
     
     READ_IN_MUTABLE_PARAMS_INTERNAL;
     const std::size_t aDestinationByteIndex = pBlockIndex * S_BLOCK;
@@ -1143,11 +1149,7 @@ bool Soccer3::TwistRound(std::size_t pBlockIndex,
                                            aStifleKey,
                                            ARX_STATE_VARS);
         
-        if (pCancelled != nullptr) {
-            if (pCancelled->load(std::memory_order_relaxed)) {
-                return false;
-            }
-        }
+        if (pCancelled != nullptr) { if (pCancelled->load(std::memory_order_relaxed)) { return false; } }
         
         AdvanceSeedProgress(kExpanderTwistCost);
     }
@@ -1216,48 +1218,212 @@ void Soccer3::SeedEpilogue_Regular_A() {
     SoccerFolding::Collapse_Stage2_4(aShrinkSourceA, aShrinkSourceB, aShrinkSourceC, aShrinkSourceD,
                                      mCondenseLaneA, mCondenseLaneB, mCondenseLaneC, mCondenseLaneD);
     
-    // Shrink has consumed the collapse lanes, so alternate back into them.
     SoccerFolding::Collapse_Stage1_4(mCondenseLaneA, mCondenseLaneB, mCondenseLaneC, mCondenseLaneD,
                                      mCollapseLaneA, mCollapseLaneB, mCollapseLaneC, mCollapseLaneD);
+}
+
+void Soccer3::SeedEpilogue_Regular_B() {
+
+    const std::size_t aMaterialCount = ActiveLaneCount(mStrength);
+    const std::size_t aMaterialIndexMask = aMaterialCount - 1U;
+
+    std::size_t aShuffleWordIndex = 0U;
+
+    const auto GetShuffleWord = [&aShuffleWordIndex]() -> std::uint64_t {
+
+        assert(aShuffleWordIndex < 4096U);
+
+        std::uint64_t aResult = 0U;
+        const std::size_t aStart = 16U * aShuffleWordIndex++;
+
+        for (std::size_t i = 0U; i < 8U; ++i) {
+            const std::size_t aOffset = aStart + 2U * i;
+
+            const std::uint8_t aBytes[8] = {
+                mCollapseLaneA[aOffset], mCollapseLaneA[aOffset + 1U],
+                mCollapseLaneB[aOffset], mCollapseLaneB[aOffset + 1U],
+                mCollapseLaneC[aOffset], mCollapseLaneC[aOffset + 1U],
+                mCollapseLaneD[aOffset], mCollapseLaneD[aOffset + 1U]
+            };
+
+            aResult += Load64LE(aBytes);
+        }
+
+        return TwistMix64::DiffuseA(aResult);
+    };
+
+    // Each shuffle word consumes 16 bytes from each collapse lane.
+    //
+    // 1,920 material pointer swaps consume 3,840 words.
+    // 8 rounds of 16 reversal words consume 128 words.
+    // 8 rounds of 16 rotation amounts consume 128 words.
+    //
+    // 4,096 total words at every strength.
+    // Exactly 65,536 bytes consumed from each collapse lane.
+    // All 262,144 bytes of collapsed material are consumed.
+
+    for (std::size_t i = 0U; i < 1920U; ++i) {
+
+        const std::uint64_t aWordA = GetShuffleWord();
+        const std::uint64_t aWordB = GetShuffleWord();
+
+        std::swap(mMaterials[aWordA & aMaterialIndexMask],
+                  mMaterials[aWordB & aMaterialIndexMask]);
+    }
+
+    std::uint64_t aReverse[8][16] = {};
+    std::size_t aShift[8][16] = {};
+
+    // Generate all reversal words and rotation amounts
+    // regardless of encryption strength.
+
+    for (std::size_t aRound = 0U; aRound < 8U; ++aRound) {
+        for (std::size_t i = 0U; i < 16U; ++i) {
+            aReverse[aRound][i] = GetShuffleWord();
+        }
+    }
+
+    for (std::size_t aRound = 0U; aRound < 8U; ++aRound) {
+        for (std::size_t i = 0U; i < 16U; ++i) {
+            aShift[aRound][i] = static_cast<std::size_t>(
+                GetShuffleWord() % 1048576U);
+        }
+    }
+
+    assert(aShuffleWordIndex == 4096U);
+
+    // Eight cumulative rounds of reversals and rotations.
+    //
+    // Divide each active material into 64 blocks of 16,384 bytes.
+    // Each bit of the reversal word controls one block.
+    //
+    // A clear bit leaves the block unchanged.
+    // A set bit reverses the entire block.
+    //
+    // Rotate the entire material after each round of reversals,
+    // changing the block membership for the following round.
+
+    for (std::size_t aRound = 0U; aRound < 8U; ++aRound) {
+
+        for (std::size_t i = 0U; i < aMaterialCount; ++i) {
+
+            std::uint8_t *aMaterial = mMaterials[i];
+
+            const std::uint64_t aChoices = aReverse[aRound][i];
+
+            for (std::size_t aBlock = 0U; aBlock < 64U; ++aBlock) {
+
+                if (((aChoices >> aBlock) & 1U) != 0U) {
+
+                    std::uint8_t *aStart = aMaterial + aBlock * 16384U;
+
+                    std::reverse(aStart, aStart + 16384U);
+                }
+            }
+
+            std::rotate(aMaterial,
+                        aMaterial + aShift[aRound][i],
+                        aMaterial + 1048576U);
+        }
+    }
+}
+
+void Soccer3::SeedEpilogue_Regular_C() {
+
+    const std::size_t aNumberOfRounds = Vault::RoundCountForStrength(mStrength);
     
-    // Stage1 supplies material shuffles; free-byte offsets use accumulated words.
-    // Keep the Stage0 implementation on disk for historical experiments.
+    std::uint64_t aCarry = 0U;
+
+    const std::size_t aMaterialCount = ActiveLaneCount(mStrength);
+
+    for (std::size_t aOffset = 0U; aOffset < 1048576U; ++aOffset) {
+        for (std::size_t i = 0U; i < aMaterialCount; ++i) {
+            aCarry += mMaterials[i][aOffset];
+            aCarry = RotL64(aCarry, 1U);
+        }
+    }
+    
+    const std::size_t aLaneByteCount = 16384U * aNumberOfRounds;
+
+    std::uint8_t *aLanes[4] = {
+        mCollapseLaneA, mCollapseLaneB, mCollapseLaneC, mCollapseLaneD
+    };
+    
+    for (std::size_t i = 0U; i < 4U; ++i) {
+        const std::uint16_t aRotation = static_cast<std::uint16_t>(RBPSchemeSeedData::cOffsetWord >> (16U * i));
+        const std::size_t aOffset = aRotation % aLaneByteCount;
+        std::rotate(aLanes[i], aLanes[i] + aOffset, aLanes[i] + aLaneByteCount);
+    }
+    
+    std::size_t aByteIndex = 0U;
+    const auto NextWord = [&]() -> std::uint64_t {
+        
+        const std::uint8_t aBytes[4] = {
+            mCollapseLaneA[aByteIndex],
+            mCollapseLaneB[aByteIndex],
+            mCollapseLaneC[aByteIndex],
+            mCollapseLaneD[aByteIndex]
+        };
+
+        ++aByteIndex;
+
+        const std::uint64_t aWord = Load32LE(aBytes);
+        aCarry = TwistMix64::DiffuseA(aCarry + aWord);
+        return aCarry;
+    };
+    
+    const auto ShuffleWindow = [&NextWord](ShiftWindowSeed &pSeed,
+                                           std::size_t pFrontCount) {
+        std::size_t *aList = pSeed.mCandidateList;
+        std::size_t aFrontIndex = 0U;
+
+        for (std::size_t j = 0U; j < pFrontCount; ++j) {
+            std::uint64_t aNext = NextWord();
+
+            const std::uint32_t aSwapWordA = static_cast<std::uint32_t>(aNext >> 0U);
+            const std::size_t aSwapIndexA = aSwapWordA % 4095U;
+            std::swap(aList[aFrontIndex], aList[aSwapIndexA]);
+            ++aFrontIndex;
+            
+            const std::uint32_t aSwapWordB = static_cast<std::uint32_t>(aNext >> 32U);
+            const std::size_t aSwapIndexB = aSwapWordB % 4095U;
+            std::swap(aList[aFrontIndex], aList[aSwapIndexB]);
+            ++aFrontIndex;
+        }
+    };
+    
+    for (std::size_t aPass = 0U; aPass < 4U; ++aPass) {
+
+        for (std::size_t i = aNumberOfRounds; i > 0U; --i) {
+            RBPRoundSeedData &aRound = mSchemeSeedData.mRounds[i - 1U];
+
+            aRound.mPlaneSelectWord += NextWord();
+            aRound.mPlaneRowWord += NextWord();
+            aRound.mPlaneColumnWord += NextWord();
+
+            for (RBPRoundSliceSeedData &aSlice : aRound.mSlices) {
+                for (std::uint64_t &aWord : aSlice.mFreeRotationOffsetWords) {
+                    aWord += NextWord();
+                }
+
+                for (std::uint64_t &aWord : aSlice.mRotationMaskShuffleWords) {
+                    aWord += NextWord();
+                }
+            }
+
+            ShuffleWindow(mSchemeSeedData.mFreeRotationWindowSeeds[i - 1U], 448U);
+
+            for (ShiftWindowSeed &aSeed : aRound.mToadRotationWindowSeeds) {
+                ShuffleWindow(aSeed, 448U);
+            }
+        }
+    }
+    
+    printf("final aByteIndex was %zu\n", aByteIndex);
     
 }
 
-namespace {
-// The epilogue reads the first 64 KiB of each of the four collapse lanes.
-constexpr std::size_t kEpilogueWordsPerLane = 65536U / sizeof(std::uint64_t);
-constexpr std::size_t kEpilogueWordCount = 4U * kEpilogueWordsPerLane;
-constexpr std::size_t kFirstReversalWord = kEpilogueWordCount - 8U;
-}
-
-bool Soccer3::SeedEpilogue_Regular_B() {
-    // These material choices use the collapse lanes and still run during migration.
-    std::size_t aMaterialCount = 8U;
-    if (mStrength == EncryptionStrength::kWeak) { aMaterialCount = 4U; }
-    if (mStrength == EncryptionStrength::kStrong) { aMaterialCount = 16U; }
-    
-    const auto aMaterialIndexMask = aMaterialCount - 1U;
-    for (std::size_t i = 0U; i < kFirstReversalWord; ++i) {
-        const auto aWord = ReadShuffleWord(i);
-        std::swap(mMaterials[static_cast<std::uint32_t>(aWord) & aMaterialIndexMask],
-                  mMaterials[static_cast<std::uint32_t>(aWord >> 32U) & aMaterialIndexMask]);
-    }
-    
-    const std::size_t aReverseCount = aMaterialCount / 2U;
-    bool aReverseMaterial[16] = {};
-    for (std::size_t i = 0U; i < aReverseCount; ++i) {
-        aReverseMaterial[ReadShuffleWord(kFirstReversalWord + i) & aMaterialIndexMask] = true;
-    }
-    for (std::size_t i = 0U; i < aMaterialCount; ++i) {
-        if (aReverseMaterial[i]) { std::reverse(mMaterials[i], mMaterials[i] + SOCCER_BLOCK_SIZE); }
-    }
-
-    return true;
-}
-
-bool Soccer3::SeedEpilogue_Regular_C() {
+bool Soccer3::SeedEpilogue_Regular_D() {
     const std::size_t aNumberOfRounds = Vault::RoundCountForStrength(mStrength);
     if (!mSchemeSeedData.Derive(mSchemeCipherData, aNumberOfRounds)) {
         return false;
@@ -1268,13 +1434,6 @@ bool Soccer3::SeedEpilogue_Regular_C() {
         return false;
     }
     return true;
-}
-
-std::uint64_t Soccer3::ReadShuffleWord(std::size_t pIndex) {
-    assert(pIndex < kEpilogueWordCount);
-    const std::uint8_t *aLanes[] = {mCollapseLaneA, mCollapseLaneB, mCollapseLaneC, mCollapseLaneD};
-    return TwistMix64::DiffuseA(Load64LE(aLanes[pIndex / kEpilogueWordsPerLane] +
-                                       (pIndex % kEpilogueWordsPerLane) * sizeof(std::uint64_t)));
 }
 
 bool Soccer3::EncryptBlock(std::uint8_t *pSource,

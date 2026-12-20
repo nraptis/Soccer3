@@ -1,0 +1,60 @@
+Bit-plane selection criteria — November 25, 2026
+
+Implemented BitPlaneFarm::Select2 with separate A/B output pointers.
+A preserves Select's original mapping. B uses its selection word modulo the
+number of qualifying OTHER representatives, rather than a fixed-size pool.
+Both results independently receive their supplied row and column permutations.
+Select3/Select4 remain future work. Soccer seeding and execution are unchanged.
+
+SHARED RULE
+1. At least 2 of the 4 unordered pairs must differ for EVERY comparison of
+   a new row with any row of a preceding plane (all 4x4 comparisons).
+2. At least 12 of 16 whole-plane pair occurrences must differ from each preceding
+   plane: multiset intersection <=4, matching repeated pairs one-to-one.
+For example, [02][13][46][57] vs [04][13][26][57] shares two pairs: difference=2.
+The whole-plane rule counts occurrence differences, not globally new pair values.
+
+FLIPS AND SHUFFLES
+Reverse bits inside each byte between stacks: bit r becomes bit 7-r.
+Before B: reflect A. Before C: compare unreflected A and reflected B.
+Before D: compare reflected A, unreflected B and reflected C.
+Both metrics ignore pair positions, so ALL independent row/column shuffle words
+are covered, without freezing a concrete permutation bank.
+All chosen representative IDs must be distinct.
+
+EXACT WORST CASES
+Shared row>=2, plane>=12:
+  Second plane: >=164 choices; worst A=[68]; 588 first-plane prefixes.
+  Third plane:  >=76 choices; worst prefix=[20,493]; 195350 two-plane prefixes.
+  Fourth plane: >=30 choices; worst prefix=[30,506,463]; 41375456 three-plane prefixes.
+No permitted prefix has an empty candidate list. Counts come from the criteria;
+they are not imposed quotas. Fourth choices are counted by bit-set intersections,
+so every permitted three-plane prefix is covered without enumerating all 4-tuples.
+
+WHY THESE THRESHOLDS
+row>=2, plane>=11: worst choice counts 210 / 88 / 40.
+row>=2, plane>=12: worst choice counts 164 / 76 / 30. Selected shared default.
+row>=2, plane>=13: worst choice counts 78 / 0 / 0; 96 two-plane prefixes have no third.
+row>=3 alone: worst choice counts 50 / 0 / 0; 24 two-plane prefixes have no third.
+row>=3, plane>=14: 28 second-plane choices in the worst case, but later dead ends.
+Stricter two-plane criteria are possible if later selections use weaker criteria
+or a different policy with lookahead. The chosen default supports any permitted
+sequential choice up to four planes under the SAME rule.
+
+SCOPE
+These guarantees measure Toad pair-pattern diversity, independently of ordering.
+They do not certify Crow/Raven movement-mask novelty or encryption strength.
+Actual movement masks can also be compared AFTER their shuffles if desired;
+independent shuffles do not limit selection to these two invariant metrics.
+
+VERIFICATION
+Release arm64 app/test build succeeded. Only the existing exploratory
+BitPlanePossibilityCheckTests/testFourDistinctPlanes entry point was run.
+1 test, 0 failures, 0.692 seconds. All five continuation audits completed.
+The requested diagnostic also prints five actual Select2 outputs and checks their
+stated differences after independent shuffles, including full-width input words.
+Strict standalone C++20 compilation passed with -Wall -Wextra -Wpedantic -Werror.
+
+Exploration.log: full human-readable diagnostic output.
+Thresholds.csv: all 68 two-plane threshold rows.
+Continuations.csv: 15 continuation rows with worst-prefix witnesses.

@@ -1,0 +1,36 @@
+{
+  "default": "ADD",
+  "reason": "No reliable elapsed-time difference was detected in these paired NEON runs; prefer ADD as requested.",
+  "scope": "Cached 1 MiB, one caller thread, all eight variants, encryption and decryption. Results apply to this host and workload.",
+  "ratio_definition": "ADD elapsed time / XOR elapsed time",
+  "method": "Median paired ratio; approximate 95% bootstrap interval resampling whole (run, sample) blocks, 2000 resamples, seed 20261123.",
+  "results": {
+    "encrypt": {
+      "median_paired_add_over_xor": 1.00528,
+      "approximate_95pct_interval": [
+        0.96882,
+        1.04507
+      ],
+      "xor_median_us_per_1MiB": 68.34115,
+      "add_median_us_per_1MiB": 68.3418
+    },
+    "decrypt": {
+      "median_paired_add_over_xor": 1.01234,
+      "approximate_95pct_interval": [
+        0.9750045,
+        1.03704
+      ],
+      "xor_median_us_per_1MiB": 68.8317,
+      "add_median_us_per_1MiB": 68.946
+    },
+    "all": {
+      "median_paired_add_over_xor": 1.00805,
+      "approximate_95pct_interval": [
+        0.987133,
+        1.024585
+      ],
+      "xor_median_us_per_1MiB": 68.71225,
+      "add_median_us_per_1MiB": 68.66669999999999
+    }
+  }
+}

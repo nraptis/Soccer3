@@ -203,10 +203,11 @@ public:
                                                                        const std::atomic<bool> *pCancelled);
     
     static void                                             SeedEpilogue_Regular_A();
-    static bool                                             SeedEpilogue_Regular_B();
-    static bool                                             SeedEpilogue_Regular_C();
+    static void                                             SeedEpilogue_Regular_B();
+    static void                                             SeedEpilogue_Regular_C();
+    static bool                                             SeedEpilogue_Regular_D();
     
-    static std::uint64_t                                    ReadShuffleWord(std::size_t pIndex);
+    //static std::uint64_t                                    ReadShuffleWord(std::size_t pIndex);
     
     static bool                                             EncryptBlock(std::uint8_t *pSource,
                                                                          std::uint8_t *pDestination);

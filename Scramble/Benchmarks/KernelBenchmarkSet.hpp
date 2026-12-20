@@ -2,14 +2,14 @@
 #define SOCCER_KERNEL_BENCHMARK_SET_HPP_
 
 #include "QBTests.hpp"
+#include "FourToadKernel.hpp"
+#include "OldFourToadKernel.hpp"
+#include <array>
 #include <cstdint>
-#include <memory>
 #include <vector>
 
-// Preparation only: owns every active kernel plus the material and cache
-// storage they borrow. Construct this before calling the generic executor.
-// The shared packed cache is reused sequentially; source-dependent packing
-// still happens inside the kernel calls and remains part of their timing.
+// QBTests runs the two kernels sequentially, so they can share scratch.
+// Each kernel packs its own rows inside the timed calls.
 class KernelBenchmarkSet {
 public:
     KernelBenchmarkSet();
@@ -19,11 +19,10 @@ public:
     std::span<const QBTests::Entry> GetKernels() const { return mKernels; }
 
 private:
-    // Destroy the kernel instances before their borrowed buffers.
-    std::vector<std::uint8_t> mMaterial;
     std::vector<std::uint8_t> mPackedRows;
-    std::vector<std::unique_ptr<Kernel>> mOwnedKernels;
-    std::vector<QBTests::Entry> mKernels;
+    OldFourToadKernel mOldFourToad;
+    FourToadKernel mFourToad;
+    std::array<QBTests::Entry, 2> mKernels;
 };
 
 #endif // SOCCER_KERNEL_BENCHMARK_SET_HPP_

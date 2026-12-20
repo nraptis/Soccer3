@@ -72,9 +72,11 @@ private:
                   std::uint8_t *pMaterialC, std::uint8_t *pMaterialD,
                   bool pIncludeTailReverse);
 
+    /*
     bool ValidateBuffers(const std::uint8_t *pSource, const std::uint8_t *pWorkerA,
                          const std::uint8_t *pWorkerB, const std::uint8_t *pDestination,
                          std::size_t pLength, KernelErrorCode *pErrorCode) const;
+    */
 
     static constexpr std::size_t kMaxStackCount = 4U;
     VaultStack **mStackList = nullptr;

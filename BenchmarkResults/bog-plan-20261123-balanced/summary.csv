@@ -1,0 +1,37 @@
+case,direction,median_us_per_1MiB,min_us,max_us,layers,bogs,quirks,movements,materials,execution
+current Weak,encrypt,1959.55,1432.97,2137.31,,,,,,
+current Weak,decrypt,2025.19,1510.53,2236.41,,,,,,
+current Normal,encrypt,1994.29,1480.92,2121.56,,,,,,
+current Normal,decrypt,2304.43,1745.82,2575.25,,,,,,
+current Strong,encrypt,2305.8,1823.52,2543.01,,,,,,
+current Strong,decrypt,2629.39,2064.58,2808.6,,,,,,
+4 layers serial,encrypt,1914.39,1812.92,1982.99,4,16,8,4,4,serial
+4 layers serial,decrypt,1911.43,1856.6,2035.93,4,16,8,4,4,serial
+4 layers four workers,encrypt,933.771,667.276,1048.48,4,16,8,4,4,4 workers
+4 layers four workers,decrypt,983.326,757.24,1092.9,4,16,8,4,4,4 workers
+6 layers serial,encrypt,2856.72,2761.33,2967.74,6,24,12,6,4,serial
+6 layers serial,decrypt,2881.06,2732.82,3018.34,6,24,12,6,4,serial
+6 layers four workers,encrypt,1469.26,1120.38,1585.56,6,24,12,6,4,4 workers
+6 layers four workers,decrypt,1523.05,1118.49,1695.99,6,24,12,6,4,4 workers
+8 layers serial,encrypt,3287.7,3133.83,3391.74,8,24,16,8,4,serial
+8 layers serial,decrypt,3319.1,3149.46,3423.97,8,24,16,8,4,serial
+8 layers four workers,encrypt,1661.49,1172.39,1799.45,8,24,16,8,4,4 workers
+8 layers four workers,decrypt,1708.33,1026.42,1946.01,8,24,16,8,4,4 workers
+BogAA,encrypt,61.7761,56.1302,67.6432,,,,,,
+BogAA,decrypt,59.5183,55.5469,74.0495,,,,,,
+BogBA,encrypt,57.5156,52.0104,67.7656,,,,,,
+BogBA,decrypt,56.3567,52.0756,67.6432,,,,,,
+BogCA,encrypt,54.9817,51.9922,62.4766,,,,,,
+BogCA,decrypt,53.2083,51.7683,63.9766,,,,,,
+BogDA,encrypt,58.474,56.5104,65.5443,,,,,,
+BogDA,decrypt,59.9427,56.5104,67.5677,,,,,,
+QuirkHighA,encrypt,60.0183,56.4792,66.3828,,,,,,
+QuirkHighA,decrypt,60.8464,56.4662,68.3802,,,,,,
+QuirkLowA,encrypt,58.3047,53.1146,71.3021,,,,,,
+QuirkLowA,decrypt,57.7604,53.1458,62.7942,,,,,,
+FourCrow,encrypt,102.99,96.3619,114.953,,,,,,
+FourCrow,decrypt,99.4974,96.1406,109.935,,,,,,
+FourRaven,encrypt,108.396,101.682,115.536,,,,,,
+FourRaven,decrypt,114.81,102.987,127.07,,,,,,
+BitReverse,encrypt,20.4844,19.2578,27.5209,,,,,,
+BitReverse,decrypt,19.9114,19.2474,25.3334,,,,,,

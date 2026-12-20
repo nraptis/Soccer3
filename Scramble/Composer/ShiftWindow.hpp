@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
+#include <bitset>
 
 // A seed owns the order in which a stage will try the 4,095 nonzero windows.
 struct ShiftWindowSeed {
@@ -31,6 +32,69 @@ class ShiftWindowStage {
 public:
     void Reset() { mIgnoreListCount = 0U; }
 
+    void Select(const ShiftWindowSeed &pSeed, ShiftWindowRound &pRound) {
+        constexpr std::size_t kCount = ShiftWindowSeed::kWindowCount;
+
+        // Block individual windows and complements from previous lists.
+        std::fill_n(mBlocked, kCount, false);
+
+        for (std::size_t i = 0U; i < mIgnoreListCount; ++i) {
+            const std::size_t aWindow = mIgnoreList[i];
+
+            if (aWindow > 0U && aWindow < kCount) {
+                mBlocked[aWindow] = true;
+                mBlocked[kCount - aWindow] = true;
+            }
+        }
+
+        // Start with the difference between two empty subsets.
+        mDifferences.reset();
+        mDifferences.set(0U);
+
+        std::size_t aRing = 0U;
+
+        for (const std::size_t aWindow : pSeed.mCandidateList) {
+            if (mIgnoreListCount == kIgnoreCapacity) {
+                break;
+            }
+
+            if (!IsCandidateValid(aWindow)) {
+                continue;
+            }
+
+            // Every existing difference can now include +window or -window.
+            // Compute both from the original bitset before updating it.
+            const std::size_t aWrap = kCount - aWindow;
+
+            const auto aPlus = (mDifferences << aWindow) |
+                               (mDifferences >> aWrap);
+
+            const auto aMinus = (mDifferences >> aWindow) |
+                                (mDifferences << aWrap);
+
+            mDifferences |= aPlus | aMinus;
+
+            pRound.mSelection[aRing++] = aWindow;
+            mIgnoreList[mIgnoreListCount++] = aWindow;
+
+            if (aRing == ShiftWindowRound::kSelectionCount) {
+                return;
+            }
+        }
+
+        std::fill(pRound.mSelection + aRing,
+                  pRound.mSelection + ShiftWindowRound::kSelectionCount,
+                  0U);
+
+        const char *aReason = mIgnoreListCount == kIgnoreCapacity
+                            ? "ignore list full"
+                            : "exhausted candidates";
+
+        std::printf("ShiftWindowStage::Select: %s after %zu of %zu picks this round\n",
+                    aReason, aRing, ShiftWindowRound::kSelectionCount);
+    }
+    
+    /*
     // Rebuild this round's grid and carry each selected window into subsequent rounds.
     void Select(const ShiftWindowSeed &pSeed, ShiftWindowRound &pRound) {
         std::fill_n(mBlocked, ShiftWindowSeed::kWindowCount, false);
@@ -77,23 +141,34 @@ public:
         std::printf("ShiftWindowStage::Select: %s after %zu of %zu picks this round\n",
                     aReason, aRing, ShiftWindowRound::kSelectionCount);
     }
+    */
     
 private:
     friend class ShiftWindowDiagnostics;
 
-    static constexpr std::size_t kIgnoreCapacity = 256U;
+    static constexpr std::size_t kIgnoreCapacity = 288U;
     static constexpr std::size_t kRowSlots = 256U;
 
     std::size_t mIgnoreList[kIgnoreCapacity];
     std::size_t mIgnoreListCount = 0U;
     bool mBlocked[ShiftWindowSeed::kWindowCount];
     
-    std::size_t mGrid[ShiftWindowRound::kSelectionCount][kRowSlots];
-
+    //std::size_t mGrid[ShiftWindowRound::kSelectionCount][kRowSlots];
+    std::bitset<ShiftWindowSeed::kWindowCount> mDifferences;
     
+    /*
     bool IsCandidateValid(std::size_t pWindow) const {
         return pWindow < ShiftWindowSeed::kWindowCount && !mBlocked[pWindow] && !mBlocked[ShiftWindowSeed::kWindowCount - pWindow];
     }
+    */
+    
+    bool IsCandidateValid(std::size_t pWindow) const {
+        return pWindow > 0U &&
+               pWindow < ShiftWindowSeed::kWindowCount &&
+               !mBlocked[pWindow] &&
+               !mDifferences[pWindow];
+    }
+    
 };
 
 #endif // SOCCER_SHIFT_WINDOW_HPP_

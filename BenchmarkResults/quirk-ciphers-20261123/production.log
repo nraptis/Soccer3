@@ -1,0 +1,11 @@
+PASS: existing High reference checks (both operators, all eight directions).
+PASS: Low reference checks; 16,777,216 arithmetic cases plus inverses; oracle, directions, nibble-swap symmetry, validation and in-place.
+PASS: sixteen production ciphers; 16,777,216 arithmetic cases plus inverses; full blocks, oracle, in-place, errors, Zero, and mixed High/Low CryptexLayer round trips.
+Production path: NEON.
+Paired runtime-dispatched test NEON versus independent production Cipher kernels.
+17 samples x 64 passes; cached 1 MiB; one caller thread.
+Encrypt High A-H: production 68.654 us/MiB; paired production/reference 1.0210
+Encrypt Low  A-H: production 67.888 us/MiB; paired production/reference 1.0037
+Decrypt High A-H: production 67.277 us/MiB; paired production/reference 0.9986
+Decrypt Low  A-H: production 68.530 us/MiB; paired production/reference 1.0032
+Checksum: 35635264

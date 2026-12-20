@@ -1,0 +1,11 @@
+{
+  "actual_xcode_object": "/Users/icarus/Library/Developer/Xcode/DerivedData/Scramble-dloocutvhkcsbifehvrsglhlgwne/Build/Intermediates.noindex/Scramble.build/Release/Scramble.build/Objects-normal/arm64/BogCipher.o",
+  "observed_compile_flags": [
+    "-Os",
+    "-fprofile-instr-generate",
+    "-fcoverage-mapping"
+  ],
+  "observed_code": "Profiling counter read/modify/write sequences inside the 16-byte loops; Bog B/C inverse also uses vector updates of 64-bit profiling counters.",
+  "benchmark": "Existing QBTests::Execute(100, 0.1, 0.1), 1 MiB, per-direction trimmed means; family values average the six packing variants.",
+  "scope": "Timing diagnostics only; no automated correctness tests added or run. Xcode build settings are unchanged."
+}

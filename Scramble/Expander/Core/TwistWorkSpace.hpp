@@ -749,8 +749,11 @@ public:
     TwistDomainBundle                       mDomainBundle;
 
     // Rotate stays byte-wide across the workspace helpers.
-    static void                             ShiftKeyBoxA(std::uint8_t *pBox); //
-    static void                             ShiftKeyBoxB(std::uint8_t *pBox); //
+    //static void                             ShiftKeyBoxA(std::uint8_t *pBox); //
+    //static void                             ShiftKeyBoxB(std::uint8_t *pBox); //
+    static void ShiftKeyBoxA(std::uint8_t (&pBox)[H_KEY][W_KEY]);
+    static void ShiftKeyBoxB(std::uint8_t (&pBox)[H_KEY][W_KEY]);
+    
 
     static std::uint8_t                     *GetBuffer(TwistWorkSpace *pWorkSpace,
                                                        TwistExpander *pExpander,

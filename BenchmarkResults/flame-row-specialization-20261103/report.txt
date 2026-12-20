@@ -1,0 +1,47 @@
+FlameToad compile-time row specialization — 2026-11-03
+
+Allowed pairs: C(8,2) - 8 circularly adjacent pairs = 20.
+The active BitPlaneTool sorts pair members, so 20 instantiations suffice.
+The general FlameToad constructor distinguishes A/B packing order: preserving
+both orders for every nonadjacent pair would require 40 specializations.
+
+Experiment: current production header versus an isolated template copy with
+only the two row indices made compile-time constants. Four rotations remain
+runtime values. Separate translation units, -O3, C++20, no LTO, native NEON.
+No replacement packing algorithm or worker cache was introduced.
+
+All 20 pairs passed forward/inverse equivalence on 64, 128, 192, 448, 4096,
+and 1048576-byte inputs, including zero, wrapped, and maximum-size rotations.
+Every timed output was also compared byte-for-byte.
+
+Timing: 3 rounds x 256 measured 1 MiB calls per pair, per direction, per
+implementation; 8 warmups each round. Pair order randomized; generic/fixed
+call order and destination assignments alternate. Fresh shared input for each
+comparison is generated outside the timer. Four offsets: 2053,6151,10007,14009.
+Virtual dispatch is retained for both implementations.
+
+Encrypt: generic 163.541 us/MiB; specialized 163.188 us/MiB (medians across pair summaries).
+Median paired ratio generic/specialized: 0.997560; time saved -0.245%.
+Pair-level time savings range: -0.752% to 0.276%.
+
+Decrypt: generic 163.229 us/MiB; specialized 163.750 us/MiB (medians across pair summaries).
+Median paired ratio generic/specialized: 0.997356; time saved -0.265%.
+Pair-level time savings range: -1.016% to 0.390%.
+
+The paired ratios compare adjacent calls, whereas the aggregate median
+latencies summarize separate distributions; their tiny differences can have
+opposite signs. There is no material speed gain in this experiment. These
+measurements do not establish a statistically significant sub-percent effect.
+
+Assembly for rows 0/3: 147 instructions per 64-byte hot-loop iteration in the
+generic version, 146 in the fixed version. Both still execute 32 per-lane
+vector shifts. Mask and shift-vector setup was already outside the hot loop.
+
+Recommendation: prioritize packing once into the shared 256 KiB buffer.
+Templates are a maintainable way to generate specializations if a future
+rewritten kernel benefits from fixed rows; simply duplicating the present
+body does not make its repeated packing and memory accesses disappear.
+
+Files: samples.csv contains all paired observations; summary.csv and
+results.json summarize them. Compiler/options in build.json. Prototype
+sources and compiler assembly are retained here for inspection.

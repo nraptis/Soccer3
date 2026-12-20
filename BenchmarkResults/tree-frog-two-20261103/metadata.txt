@@ -1,0 +1,25 @@
+compiler=Apple LLVM 21.0.0 (clang-2100.4.1.1)
+compiled=Nov  3 2026 10:24:08
+block_bytes=1048576
+trials_per_cipher=1000
+warmups_per_cipher=8
+seed=12906316292763868815
+mode=SealData; distinct source/worker/destination buffers
+mask=0xA5
+byte_rotation=131071
+two_rows=0,3
+three_rows=0,3,6
+window_offsets=2053,6151,12289
+trim=slowest 50 of 1000; nearest-rank quantiles
+input_randomization=outside timer; fresh input each call; same sequence per cipher
+setup=outside timer; fixed synthetic materials; no KDF
+order=priority ciphers first, then grouped by type; 1000 consecutive calls per cipher
+cache=warm input; no cache flushing; standalone cipher measurement
+raw samples retained, including every excluded outlier
+gate_backend=static forward/reverse S-box lookup
+backend=NEON
+optimized=yes
+coverage_instrumentation=no
+checksum=11175882712074380441
+wall_seconds=22.3567
+status=complete

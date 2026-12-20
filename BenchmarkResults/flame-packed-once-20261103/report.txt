@@ -1,0 +1,110 @@
+FlameToad: pack once, apply and reverse in one cipher
+2026-11-03
+
+IMPLEMENTATION
+
+The active cipher remains FlameToadCipher. Both SealData and UnsealData pack
+the current input's two protected rows once, then gather four rotated views
+of that cache and immediately apply the six-bit addition or subtraction.
+For 1 MiB input, the cache is 256 KiB. There is no full 1 MiB mask and no
+heap allocation during execution. Soccer reuses the first quarter of the
+existing mCollapseLaneC after seeding. All 32 FlameToads share it serially.
+
+The six original row/rotation constructor arguments remain. An optional
+seventh argument accepts a non-owning std::span<uint8_t> cache. Omitting it
+retains direct packing. The active vault supplies it. The mapping, AND gate,
+protected rows, operation order, rotations, and material usage are unchanged.
+
+An individual cipher preserves both sampled rows, so decryption regenerates
+the identical cache from ciphertext and subtracts in the six writable bits.
+It does not need the cache left by encryption or any earlier block. Packing
+must be repeated for each subsequent cipher because its row pair can differ.
+
+The interrupted TwoStrip split prototypes remain as inactive files; the
+active layer and vault do not use them or require a custom reverse scheduler.
+
+TIMING
+
+Apple clang 21, arm64 NEON, 1,048,576 bytes per invocation. Times include
+packing the cache on every invocation. Input generation is outside timing.
+
+Main-app Release benchmark (-Os), 1,000 encryptions per cipher:
+                            direct       cached
+Median, microseconds        170.375      110.250
+95th percentile             194.833      125.250
+Trimmed mean                171.906      109.343
+
+The app median improves by 1.55x, or 35.3% less time. The trimmed mean drops
+36.4%. The app runs each cipher consecutively, so this is not a paired trial.
+All 34 app benchmark entries passed their untimed round-trip guards.
+Raw app data is in ../flame-packed-once-app-20261103/.
+
+Isolated paired benchmark (-O3), original source snapshot versus cached:
+                            original      cached       paired speedup
+Encrypt median, us          171.542        87.167       1.969x
+Decrypt median, us          171.875        87.167       1.969x
+
+This is approximately 49.2% less time. Three rounds, 256 calls per round
+per row pair/direction/implementation, all 20 nonadjacent unordered pairs.
+Rows remain runtime parameters; variants use separate translation units
+without LTO. Implementation order and output buffers alternate, pair order
+is randomized, and every timed output is compared. Both implementations
+receive the same fresh input. The cache is rebuilt inside the timed call.
+Results are consistent across pairs (1.957x to 1.972x encryption speedup).
+
+The app and isolated measurements use different optimization flags and
+different harnesses. The app's observed improvement is smaller; do not
+advertise the isolated near-2x result as universal application performance.
+No project optimization settings were changed for this task.
+
+Complete-vault standalone timing (-O3), median microseconds per MiB:
+Strength       Encrypt       Decrypt
+weak           3360.29       3387.25
+normal         3540.71       3554.29
+strong         3883.79       3871.62
+
+Each has 8 warmups and 128 timed fresh-block round trips. Timing excludes
+seeding. All round trips passed; checksums match the previous direct-path
+audit (17649, 18410, 19096). This audit is not a paired before/after speed
+comparison. Six actual fixtures were seeded, two per strength; fixture 0
+is timed. See vault-audit.log for exact selected configuration and results.
+
+CORRECTNESS VALIDATION
+
+14 focused XCTest cases passed: FlameToadCipherTests (3),
+EncryptionVaultPlanTests (5), EncryptionVaultTests (6).
+
+The primitive checks pass on native NEON with AddressSanitizer and
+UndefinedBehaviorSanitizer, scalar code, and SSE2 under Rosetta. Every one
+of the 56 ordered distinct row pairs is compared against the independent
+gather/add/scatter reference, including wrapped offsets and inverse.
+
+Additional checks cover unaligned 1 MiB buffers, guards, undersized cache,
+alias rejection before writing output, preserved source/protected bits,
+and decryption after poisoning cache contents. Whole-vault checks compare
+ciphertext with a literal direct-path reference at all strengths, rebuild
+from real seeds, and decrypt independent blocks in reverse order.
+
+The standalone production build and app Release build also succeeded.
+No statistical security campaign was rerun for this optimization. These
+checks establish implementation equivalence for the tested cases, not a
+new security result. The known single-cipher bit-0 aggregate invariant and
+the importance of the vault boundary bit rotation are unchanged.
+
+STORAGE CONTRACT
+
+The external cache must outlive the cipher and have at least length/4
+bytes. It must not overlap input, output, or material lanes. Sharing is
+safe only for sequential calls; concurrent invocations need separate
+caches. The cipher never owns or frees this memory. Soccer's existing
+Zero operation clears the underlying collapse lane.
+
+ARTIFACTS
+
+build.json: isolated compiler flags and benchmark configuration.
+samples.csv, summary.csv, results.json: paired measurements.
+OriginalFlameToadCipher.hpp: original implementation used as baseline.
+benchmark.cpp, generic.cpp, fixed.cpp: benchmark source.
+functional-summary.txt: focused XCTest results.
+check-neon.log, check-scalar.log, check-sse2.log: primitive checks.
+vault-audit.cpp, vault-audit.log, vault-timings.json: full-vault timing.

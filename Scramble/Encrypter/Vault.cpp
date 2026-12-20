@@ -5,17 +5,8 @@
 #include <stdexcept>
 
 namespace {
-constexpr std::size_t kPackedRowBytes = Kernel::kBlockBytes / 4U;
+//constexpr std::size_t kPackedRowBytes = Kernel::kBlockBytes / 4U;
 
-bool Overlaps(const std::uint8_t *pFirst, std::size_t pFirstLength,
-              const std::uint8_t *pSecond, std::size_t pSecondLength) {
-    const std::uintptr_t aFirst = reinterpret_cast<std::uintptr_t>(pFirst);
-    const std::uintptr_t aSecond = reinterpret_cast<std::uintptr_t>(pSecond);
-    if (aFirst <= aSecond) {
-        return aSecond - aFirst < pFirstLength;
-    }
-    return aFirst - aSecond < pSecondLength;
-}
 
 } // namespace
 
@@ -26,10 +17,9 @@ Vault::~Vault() {
 std::size_t Vault::RoundCountForStrength(EncryptionStrength pStrength) {
     switch (pStrength) {
         case EncryptionStrength::kWeak:   return 2U;
-        case EncryptionStrength::kNormal: return 3U;
         case EncryptionStrength::kStrong: return 4U;
+        default: return 3U;
     }
-    return 0U;
 }
 
 VaultStack *Vault::GetStack(std::size_t pStackIndex) {
@@ -50,8 +40,11 @@ const VaultPass *Vault::GetPass(std::size_t pStackIndex, std::size_t pPassIndex)
     return aStack != nullptr ? aStack->GetPass(pPassIndex) : nullptr;
 }
 
-void Vault::Build(EncryptionStrength pStrength, const RBPSchemeCipherData *pScheme,
-                  std::uint8_t *const *pMaterials, std::uint8_t *pPackedRows) {
+void Vault::Build(EncryptionStrength pStrength,
+                  const RBPSchemeCipherData *pScheme,
+                  std::uint8_t *const *pMaterials,
+                  std::uint8_t *pPackedRows) {
+    
     const std::size_t aStackCount = RoundCountForStrength(pStrength);
     if (aStackCount == 0U || pScheme == nullptr || pMaterials == nullptr || pPackedRows == nullptr) {
         throw std::invalid_argument("Invalid Vault build input");
@@ -66,47 +59,28 @@ void Vault::Build(EncryptionStrength pStrength, const RBPSchemeCipherData *pSche
     }
 
     Zero();
+    
     try {
-        std::size_t aMaterialCount = 8U;
+        std::size_t aMaterialCount = 0U;
         if (pStrength == EncryptionStrength::kWeak) {
             aMaterialCount = 4U;
         } else if (pStrength == EncryptionStrength::kStrong) {
             aMaterialCount = 16U;
+        } else {
+            aMaterialCount = 8U;
         }
-        for (std::size_t i = 0U; i < aMaterialCount; ++i) {
-            if (pMaterials[i] == nullptr ||
-                Overlaps(pMaterials[i], Kernel::kBlockBytes, pPackedRows, kPackedRowBytes)) {
-                throw std::invalid_argument("Invalid Vault material buffer");
-            }
-        }
-
+        
         mStackList = new VaultStack *[aStackCount];
         if (pStrength == EncryptionStrength::kWeak) {
             AddStack(aToadBitPairs[0], pScheme->mToadWindowRotations[0],
                      aFreeRotationMasks[0], aFreeRotationAmounts[0],
                      pPackedRows,
                      pMaterials[0], pMaterials[1], true);
-
             AddStack(aToadBitPairs[1], pScheme->mToadWindowRotations[1],
                      aFreeRotationMasks[1], aFreeRotationAmounts[1],
                      pPackedRows,
                      pMaterials[2], pMaterials[3], false);
-        } else if (pStrength == EncryptionStrength::kNormal) {
-            AddStack(aToadBitPairs[0], pScheme->mToadWindowRotations[0],
-                     aFreeRotationMasks[0], aFreeRotationAmounts[0],
-                     pPackedRows,
-                     pMaterials[0], pMaterials[1], pMaterials[2]);
-
-            AddStack(aToadBitPairs[1], pScheme->mToadWindowRotations[1],
-                     aFreeRotationMasks[1], aFreeRotationAmounts[1],
-                     pPackedRows,
-                     pMaterials[3], pMaterials[4], pMaterials[5]);
-
-            AddStack(aToadBitPairs[2], pScheme->mToadWindowRotations[2],
-                     aFreeRotationMasks[2], aFreeRotationAmounts[2],
-                     pPackedRows,
-                     pMaterials[6], pMaterials[7], false);
-        } else {
+        } else if (pStrength == EncryptionStrength::kStrong) {
             AddStack(aToadBitPairs[0], pScheme->mToadWindowRotations[0],
                      aFreeRotationMasks[0], aFreeRotationAmounts[0],
                      pPackedRows,
@@ -126,6 +100,21 @@ void Vault::Build(EncryptionStrength pStrength, const RBPSchemeCipherData *pSche
                      aFreeRotationMasks[3], aFreeRotationAmounts[3],
                      pPackedRows,
                      pMaterials[12], pMaterials[13], pMaterials[14], pMaterials[15], false);
+        } else {
+            AddStack(aToadBitPairs[0], pScheme->mToadWindowRotations[0],
+                     aFreeRotationMasks[0], aFreeRotationAmounts[0],
+                     pPackedRows,
+                     pMaterials[0], pMaterials[1], pMaterials[2]);
+
+            AddStack(aToadBitPairs[1], pScheme->mToadWindowRotations[1],
+                     aFreeRotationMasks[1], aFreeRotationAmounts[1],
+                     pPackedRows,
+                     pMaterials[3], pMaterials[4], pMaterials[5]);
+
+            AddStack(aToadBitPairs[2], pScheme->mToadWindowRotations[2],
+                     aFreeRotationMasks[2], aFreeRotationAmounts[2],
+                     pPackedRows,
+                     pMaterials[6], pMaterials[7], false);
         }
         mPackedRows = pPackedRows;
     } catch (...) {
@@ -217,10 +206,7 @@ bool Vault::SealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
         SetKernelErrorCode(pErrorCode, KernelErrorCode::kNone);
         return true;
     }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination, pLength, pErrorCode)) {
-        return false;
-    }
-
+    
     const std::uint8_t *aInput = pSource;
     for (std::size_t aStackIndex = 0U; aStackIndex < mStackCount; ++aStackIndex) {
         const VaultStack *aStack = mStackList[aStackIndex];
@@ -240,10 +226,7 @@ bool Vault::UnsealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
         SetKernelErrorCode(pErrorCode, KernelErrorCode::kNone);
         return true;
     }
-    if (!ValidateBuffers(pSource, pWorkerA, pWorkerB, pDestination, pLength, pErrorCode)) {
-        return false;
-    }
-
+    
     const std::uint8_t *aInput = pSource;
     for (std::size_t aStackIndex = 0U; aStackIndex < mStackCount; ++aStackIndex) {
         const VaultStack *aStack = mStackList[mStackCount - 1U - aStackIndex];
@@ -256,51 +239,3 @@ bool Vault::UnsealData(const std::uint8_t *pSource, std::uint8_t *pWorkerA,
     return true;
 }
 
-bool Vault::ValidateBuffers(const std::uint8_t *pSource, const std::uint8_t *pWorkerA,
-                            const std::uint8_t *pWorkerB, const std::uint8_t *pDestination,
-                            std::size_t pLength, KernelErrorCode *pErrorCode) const {
-    if (pLength != Kernel::kBlockBytes) {
-        SetKernelErrorCode(pErrorCode, KernelErrorCode::kInvalidLength);
-        return false;
-    }
-    if (!IsBuilt()) {
-        SetKernelErrorCode(pErrorCode, KernelErrorCode::kInvalidParameter);
-        return false;
-    }
-
-    constexpr std::size_t kBufferCount = 4U;
-    const std::uint8_t *const aBuffers[kBufferCount] = {pSource, pWorkerA, pWorkerB, pDestination};
-    for (const std::uint8_t *aBuffer : aBuffers) {
-        if (aBuffer == nullptr) {
-            SetKernelErrorCode(pErrorCode, KernelErrorCode::kNullBuffer);
-            return false;
-        }
-    }
-    for (std::size_t i = 0U; i < kBufferCount; ++i) {
-        if (Overlaps(aBuffers[i], pLength, mPackedRows, kPackedRowBytes)) {
-            SetKernelErrorCode(pErrorCode, KernelErrorCode::kAliasedBuffer);
-            return false;
-        }
-        for (std::size_t j = i + 1U; j < kBufferCount; ++j) {
-            if (Overlaps(aBuffers[i], pLength, aBuffers[j], pLength)) {
-                SetKernelErrorCode(pErrorCode, KernelErrorCode::kAliasedBuffer);
-                return false;
-            }
-        }
-    }
-
-    for (std::size_t i = 0U; i < mStackCount; ++i) {
-        const VaultStack *aStack = mStackList[i];
-        for (std::size_t j = 0U; j < aStack->GetPassCount(); ++j) {
-            const std::uint8_t *aMaterial = aStack->GetPass(j)->GetMaterial();
-            if (aMaterial != nullptr &&
-                (Overlaps(aMaterial, Kernel::kBlockBytes, pWorkerA, pLength) ||
-                 Overlaps(aMaterial, Kernel::kBlockBytes, pWorkerB, pLength) ||
-                 Overlaps(aMaterial, Kernel::kBlockBytes, pDestination, pLength))) {
-                SetKernelErrorCode(pErrorCode, KernelErrorCode::kAliasedBuffer);
-                return false;
-            }
-        }
-    }
-    return true;
-}

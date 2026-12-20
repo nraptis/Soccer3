@@ -4184,7 +4184,6 @@ void SoccerFolding::Collapse_Stage3_Outer_16(const std::uint8_t *pSourceA, const
     }
 }
 
-
 // Final score 83.54/100: coverage 100.00, balance 100.00, spacing 45.12.
 // Spacing: minimum 1 blocks, average 8.00 blocks.
 void SoccerFolding::Collapse_Stage3_Outer_8(const std::uint8_t *pSourceA, const std::uint8_t *pSourceB, const std::uint8_t *pSourceC, const std::uint8_t *pSourceD, const std::uint8_t *pSourceE, const std::uint8_t *pSourceF, const std::uint8_t *pSourceG, const std::uint8_t *pSourceH, std::uint8_t *pDestinationA, std::uint8_t *pDestinationB, std::uint8_t *pDestinationC, std::uint8_t *pDestinationD) {

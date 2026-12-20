@@ -1,0 +1,56 @@
+
+Bog / Quirk speed benchmark
+Block: 1048576 bytes (1.00 MiB) | 100 measured runs per direction
+Discard: 10 fastest + 10 slowest | Keep: 80 | Untimed warm-ups: 4
+Backend: NEON | Build: optimized | One caller thread
+
+Bog
+Cipher               Encrypt mean     Decrypt mean
+BogAA                  182.184 us       182.958 us
+BogAB                  186.191 us       184.704 us
+BogAC                  188.148 us       184.145 us
+BogAD                  191.296 us       188.643 us
+BogAE                  185.910 us       188.829 us
+BogAF                  184.867 us       188.309 us
+BogBA                   89.717 us       264.793 us
+BogBB                   90.385 us       263.768 us
+BogBC                  113.178 us       282.820 us
+BogBD                   89.011 us       268.718 us
+BogBE                   89.551 us       269.971 us
+BogBF                   90.092 us       267.887 us
+BogCA                   80.821 us       259.527 us
+BogCB                   77.741 us       261.307 us
+BogCC                   81.408 us       265.808 us
+BogCD                   84.449 us       276.652 us
+BogCE                   83.830 us       277.205 us
+BogCF                   79.441 us       262.150 us
+BogDA                  179.149 us       252.830 us
+BogDB                  179.894 us       253.378 us
+BogDC                  177.132 us       252.178 us
+BogDD                  178.379 us       252.552 us
+BogDE                  206.408 us       277.322 us
+BogDF                  181.002 us       253.413 us
+
+Quirk High
+Cipher               Encrypt mean     Decrypt mean
+QuirkHighA              78.350 us       125.529 us
+QuirkHighB              82.309 us        74.726 us
+QuirkHighC              83.649 us        75.621 us
+QuirkHighD             250.960 us       253.906 us
+QuirkHighE             253.178 us       250.301 us
+QuirkHighF             251.111 us       250.673 us
+QuirkHighG             251.271 us       249.287 us
+QuirkHighH             255.800 us       253.392 us
+
+Quirk Low
+Cipher               Encrypt mean     Decrypt mean
+QuirkLowA               78.088 us       254.149 us
+QuirkLowB              179.205 us       253.291 us
+QuirkLowC               83.860 us       254.053 us
+QuirkLowD              255.072 us       256.946 us
+QuirkLowE              267.894 us       273.502 us
+QuirkLowF              259.721 us       260.218 us
+QuirkLowG              259.249 us       256.230 us
+QuirkLowH              260.796 us       260.116 us
+
+Finished: 40 ciphers. Means include cipher execution only.

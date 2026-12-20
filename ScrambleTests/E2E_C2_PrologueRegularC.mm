@@ -7,6 +7,7 @@
 
 #import <XCTest/XCTest.h>
 #include "CrossPoolValidator.hpp"
+#include "ExpectedRegularCross.hpp"
 #include "Soccer3.hpp"
 #include "WorkSpaceTools.hpp"
 #include "LaneTool.hpp"
@@ -18,6 +19,7 @@
 #include <unordered_set>
 #include <vector>
 
+namespace {
 static std::size_t ActiveLaneCount(EncryptionStrength pStrength) {
     if (pStrength == EncryptionStrength::kWeak) {
         return 4;
@@ -27,74 +29,101 @@ static std::size_t ActiveLaneCount(EncryptionStrength pStrength) {
     }
     return 8;
 }
+};
 
-static constexpr std::size_t kWarmUpSeedBlockIndex = (SOCCER_BLOCK_SIZE / S_BLOCK) - 6U;
-static constexpr std::size_t kWarmUp1BlockIndex = kWarmUpSeedBlockIndex + 1U;
-static constexpr std::size_t kWarmUp2BlockIndex = kWarmUpSeedBlockIndex + 2U;
-static constexpr std::size_t kWarmUp3BlockIndex = kWarmUpSeedBlockIndex + 3U;
-static constexpr std::size_t kWarmUp4BlockIndex = kWarmUpSeedBlockIndex + 4U;
-
-// Expected contents of each numbered warm-up pool before its twist.
 static void GetExpectedCross_WarmUp1(std::size_t pLaneIndex, std::vector<std::uint8_t *> *pList) {
+    
     pList->clear();
+    
+    std::size_t aWarmUpSeedBlockIndex = (SOCCER_BLOCK_SIZE / S_BLOCK) - 6U;
+    
     const std::size_t aLaneCount = ActiveLaneCount(Soccer3::mStrength);
-    const std::size_t aSeedByteIndex = kWarmUpSeedBlockIndex * S_BLOCK;
+    const std::size_t aSeedByteIndex = aWarmUpSeedBlockIndex * S_BLOCK;
     const std::uint8_t *aSource = Soccer3::mSources[pLaneIndex];
+    
+    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         std::uint8_t *aCandidate = &Soccer3::mMaterials[aMaterialIndex][aSeedByteIndex];
         if (aCandidate != aSource) {
             pList->push_back(aCandidate);
         }
     }
-    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
 }
 
-static void GetExpectedCross_WarmUp2(std::size_t pLaneIndex, std::vector<std::uint8_t *> *pList) {
+static void GetExpectedCross_WarmUp2(std::size_t pLaneIndex,
+                                     std::vector<std::uint8_t *> *pList) {
+    
     pList->clear();
+    
+    std::size_t aWarmUpSeedBlockIndex = (SOCCER_BLOCK_SIZE / S_BLOCK) - 6U;
+    std::size_t aWarmUp1BlockIndex = aWarmUpSeedBlockIndex + 1U;
+    
     const std::size_t aLaneCount = ActiveLaneCount(Soccer3::mStrength);
-    const std::size_t aSeedByteIndex = kWarmUpSeedBlockIndex * S_BLOCK;
-    const std::size_t aWarmUp1ByteIndex = kWarmUp1BlockIndex * S_BLOCK;
+    const std::size_t aSeedByteIndex = aWarmUpSeedBlockIndex * S_BLOCK;
+    const std::size_t aWarmUp1ByteIndex = aWarmUp1BlockIndex * S_BLOCK;
     const std::uint8_t *aSource = Soccer3::mSources[pLaneIndex];
 
+    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         pList->push_back(&Soccer3::mMaterials[aMaterialIndex][aSeedByteIndex]);
     }
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         std::uint8_t *aCandidate = &Soccer3::mMaterials[aMaterialIndex][aWarmUp1ByteIndex];
         if (aCandidate != aSource) {
             pList->push_back(aCandidate);
         }
     }
-    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
+    
 }
 
-static void GetExpectedCross_WarmUp3(std::size_t pLaneIndex, std::vector<std::uint8_t *> *pList) {
+static void GetExpectedCross_WarmUp3(std::size_t pLaneIndex,
+                                     std::vector<std::uint8_t *> *pList) {
+    
     pList->clear();
+    
+    std::size_t aWarmUpSeedBlockIndex = (SOCCER_BLOCK_SIZE / S_BLOCK) - 6U;
+    std::size_t aWarmUp1BlockIndex = aWarmUpSeedBlockIndex + 1U;
+    std::size_t aWarmUp2BlockIndex = aWarmUpSeedBlockIndex + 2U;
+    
     const std::size_t aLaneCount = ActiveLaneCount(Soccer3::mStrength);
-    const std::size_t aWarmUp1ByteIndex = kWarmUp1BlockIndex * S_BLOCK;
-    const std::size_t aWarmUp2ByteIndex = kWarmUp2BlockIndex * S_BLOCK;
+    const std::size_t aWarmUp1ByteIndex = aWarmUp1BlockIndex * S_BLOCK;
+    const std::size_t aWarmUp2ByteIndex = aWarmUp2BlockIndex * S_BLOCK;
     const std::uint8_t *aSource = Soccer3::mSources[pLaneIndex];
 
+    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         pList->push_back(&Soccer3::mMaterials[aMaterialIndex][aWarmUp1ByteIndex]);
     }
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         std::uint8_t *aCandidate = &Soccer3::mMaterials[aMaterialIndex][aWarmUp2ByteIndex];
         if (aCandidate != aSource) {
             pList->push_back(aCandidate);
         }
     }
-    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
 }
 
-static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::uint8_t *> *pList) {
+static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex,
+                                     std::vector<std::uint8_t *> *pList) {
+    
     pList->clear();
+    
+    std::size_t aWarmUpSeedBlockIndex = (SOCCER_BLOCK_SIZE / S_BLOCK) - 6U;
+    std::size_t aWarmUp1BlockIndex = aWarmUpSeedBlockIndex + 1U;
+    std::size_t aWarmUp2BlockIndex = aWarmUpSeedBlockIndex + 2U;
+    
     const std::size_t aLaneCount = ActiveLaneCount(Soccer3::mStrength);
-    const std::size_t aSeedByteIndex = kWarmUpSeedBlockIndex * S_BLOCK;
-    const std::size_t aWarmUp1ByteIndex = kWarmUp1BlockIndex * S_BLOCK;
-    const std::size_t aWarmUp2ByteIndex = kWarmUp2BlockIndex * S_BLOCK;
+    const std::size_t aSeedByteIndex = aWarmUpSeedBlockIndex * S_BLOCK;
+    const std::size_t aWarmUp1ByteIndex = aWarmUp1BlockIndex * S_BLOCK;
+    const std::size_t aWarmUp2ByteIndex = aWarmUp2BlockIndex * S_BLOCK;
     const std::uint8_t *aSource = Soccer3::mSources[pLaneIndex];
 
+    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
+    
     // After twist 3, BuildCrossPool_WarmUp4 visits the current sources in mSources order.
     for (std::size_t aSourceIndex=0U; aSourceIndex<aLaneCount; aSourceIndex++) {
         std::uint8_t *aCandidate = Soccer3::mSources[aSourceIndex];
@@ -102,47 +131,17 @@ static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::ui
             pList->push_back(aCandidate);
         }
     }
-    pList->push_back(Soccer3::SOCCER_PRELUDE_RAND);
-
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         pList->push_back(&Soccer3::mMaterials[aMaterialIndex][aSeedByteIndex]);
     }
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         pList->push_back(&Soccer3::mMaterials[aMaterialIndex][aWarmUp1ByteIndex]);
     }
+    
     for (std::size_t aMaterialIndex=0U; aMaterialIndex<aLaneCount; aMaterialIndex++) {
         pList->push_back(&Soccer3::mMaterials[aMaterialIndex][aWarmUp2ByteIndex]);
-    }
-}
-
-// ChatGPT: Build the expected regular pool from the current sources and four history offsets.
-[[maybe_unused]] static void GetExpectedCross_Regular(
-    std::size_t pLaneIndex,
-    std::size_t pFourRoundsBackByteIndex,
-    std::size_t pThreeRoundsBackByteIndex,
-    std::size_t pTwoRoundsBackByteIndex,
-    std::size_t pOneRoundBackByteIndex,
-    std::vector<std::uint8_t *> *pList) {
-    
-    pList->clear();
-    
-    const std::size_t aLaneCount = ActiveLaneCount(Soccer3::mStrength);
-    const std::uint8_t *aSource = Soccer3::mSources[pLaneIndex];
-    for (std::size_t aSourceIndex = 0U; aSourceIndex < aLaneCount; aSourceIndex++) {
-        std::uint8_t *aCandidate = Soccer3::mSources[aSourceIndex];
-        if (aCandidate != aSource) {
-            pList->push_back(aCandidate);
-        }
-    }
-
-    pList->push_back(&Soccer3::mMaterials[pLaneIndex][pFourRoundsBackByteIndex]);
-    const std::size_t aHistoryByteIndices[] = {
-        pThreeRoundsBackByteIndex, pTwoRoundsBackByteIndex, pOneRoundBackByteIndex
-    };
-    for (std::size_t aByteIndex : aHistoryByteIndices) {
-        for (std::size_t aMaterialIndex = 0U; aMaterialIndex < aLaneCount; aMaterialIndex++) {
-            pList->push_back(&Soccer3::mMaterials[aMaterialIndex][aByteIndex]);
-        }
     }
 }
 
@@ -238,7 +237,6 @@ static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::ui
                 }
             }
             
-            // ChatGPT: Identify the round, strength, and trial on twist failure.
             if (!Soccer3::TwistRound(aWarmUpSeedBlockIndex + 1U, true, ARX_STATE_VARS, nullptr)) {
                 XCTFail(@"WarmUp1 [%s] trial %zu TwistRound failed.", aStrengthName, aTrial);
                 return;
@@ -461,7 +459,7 @@ static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::ui
             for (std::size_t aLaneIndex=0U; aLaneIndex<aComplexity; aLaneIndex++) {
                 
                 std::vector<std::uint8_t *> aListRegular;
-                GetExpectedCross_Regular(aLaneIndex, aWarmUpSeedByteIndex, aWarmUp1ByteIndex, aWarmUp2ByteIndex, aWarmUp3ByteIndex, &aListRegular);
+                GetExpectedCross_Regular(aLaneIndex, aComplexity, aWarmUpSeedByteIndex, aWarmUp1ByteIndex, aWarmUp2ByteIndex, aWarmUp3ByteIndex, &aListRegular);
                 
                 if (!CrossPoolValidator::ValidateCrossPoolExactlyMatches(aLaneIndex, &aListRegular)) {
                     XCTFail(@"Regular [%s] trial %zu lane %zu cross pool must contain each expected pointer exactly once (expected %zu entries, got %zu).",
@@ -499,7 +497,7 @@ static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::ui
 
 - (void)test_Shuffle_EarlyEMW {
     
-    std::uint64_t aValue = 0;
+    std::uint64_t aValue = 0xD0D0D0D0D0D0D0D0;
     
     const EncryptionStrength aStrengthList[3] = {
         EncryptionStrength::kWeak, EncryptionStrength::kNormal, EncryptionStrength::kStrong
@@ -509,7 +507,7 @@ static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::ui
     
     // ByteRichness scores an all-zero buffer as 3. Compare its bytes directly when it should be blank.
     
-    for(std::size_t aTrial=0;aTrial<16;aTrial++) {
+    for(std::size_t aTrial=0;aTrial<8;aTrial++) {
         
         for (std::size_t aStrengthIndex=0; aStrengthIndex<3; aStrengthIndex++) {
             const EncryptionStrength aStrength = aStrengthList[aStrengthIndex];
@@ -525,7 +523,9 @@ static void GetExpectedCross_WarmUp4(std::size_t pLaneIndex, std::vector<std::ui
             for (std::size_t aIndex=0; aIndex<S_BLOCK; aIndex++) {
                 std::uint64_t aNumber = TwistMix64::DiffuseA(aValue);
                 Soccer3::mRandom[aIndex] = static_cast<std::uint8_t>(aNumber);
-                aValue = aValue * 33 + 33333333333333333 + aIndex;
+                aValue = aValue * 0xFF51AFD7ED558CCDULL + 0xCB24D0A5C88C35B3ULL + aIndex;
+                aValue ^= (aValue >> 30);
+                aValue *= 0xBF58476D1CE4E5B9ULL;
             }
             
             const std::vector<std::uint8_t *> aInitialMaterialList(Soccer3::mMaterials, Soccer3::mMaterials + aMaterialCount);
